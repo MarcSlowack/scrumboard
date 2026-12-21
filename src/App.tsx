@@ -1,6 +1,14 @@
+import { useState } from 'react'
+import { Archive } from './components/Archive'
+import { Backlog } from './components/Backlog'
+import { Board } from './components/Board'
 import { DatabaseStatus } from './components/DatabaseStatus'
+import { Navigatie } from './components/Navigatie'
+import type { Pagina } from './lib/paginas'
 
 export default function App() {
+  const [pagina, setPagina] = useState<Pagina>('backlog')
+
   return (
     <>
       <header className="kop">
@@ -10,11 +18,14 @@ export default function App() {
         </div>
       </header>
 
+      <div className="wrap">
+        <Navigatie actief={pagina} onKies={setPagina} />
+      </div>
+
       <main className="wrap inhoud">
-        <p>
-          Hier komen de backlog, het bord en het archief. Deze app wordt gebouwd door de software
-          factory: agents bouwen, een mens reviewt en merget.
-        </p>
+        {pagina === 'backlog' && <Backlog />}
+        {pagina === 'board' && <Board />}
+        {pagina === 'archive' && <Archive />}
         <DatabaseStatus />
       </main>
     </>

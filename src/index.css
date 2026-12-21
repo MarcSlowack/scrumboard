@@ -208,6 +208,73 @@ button:disabled {
   border-color: var(--fout);
 }
 
+.inhoud-breed {
+  max-width: none;
+}
+
+.bord {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+}
+
+.kolom {
+  min-width: 0;
+  padding: 0.75rem;
+  border: 1px solid var(--lijn);
+  border-radius: var(--radius);
+  background: var(--bg);
+}
+
+.kolom h3 {
+  margin: 0 0 0.75rem;
+  color: var(--inkt);
+  font-size: 1.05rem;
+}
+
+.aantal,
+.leeg {
+  color: var(--zacht);
+}
+
+.taak h4 {
+  margin: 0 0 0.25rem;
+  color: var(--inkt);
+  font-size: 1.05rem;
+}
+
+.taak[draggable='true'] {
+  cursor: grab;
+}
+
+.taak.slepen {
+  opacity: 0.5;
+}
+
+.statuskeuze {
+  display: grid;
+  gap: 0.25rem;
+  margin-bottom: 0.75rem;
+  font-size: 0.9rem;
+}
+
+.statuskeuze select {
+  min-height: 44px;
+  font: inherit;
+}
+
+.taak button {
+  margin-right: 0.5rem;
+}
+
+@media (min-width: 720px) {
+  .bord {
+    grid-template-columns: repeat(4, minmax(220px, 1fr));
+    overflow-x: auto;
+    align-items: start;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     animation: none !important;

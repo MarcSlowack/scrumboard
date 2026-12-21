@@ -22,7 +22,7 @@ export default function App() {
         <Navigatie actief={pagina} onKies={setPagina} />
       </div>
 
-      <main className="wrap inhoud">
+      <main className={pagina === 'board' ? 'wrap inhoud inhoud-breed' : 'wrap inhoud'}>
         {pagina === 'backlog' && <Backlog />}
         {pagina === 'board' && <Board />}
         {pagina === 'archive' && <Archive />}

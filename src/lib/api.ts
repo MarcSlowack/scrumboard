@@ -40,10 +40,15 @@ export function haalTaken(status: Status): Promise<Taak[]> {
   return verstuur<Taak[]>(`/api/taken?status=${encodeURIComponent(status)}`)
 }
 
+export function haalAlleTaken(): Promise<Taak[]> {
+  return verstuur<Taak[]>('/api/taken')
+}
+
 export function maakTaak(titel: string, omschrijving: string): Promise<Taak> {
   return verstuur<Taak>('/api/taken', jsonInit('POST', { titel, omschrijving }))
 }
 
-export function zetStatus(id: number, status: Status): Promise<Taak> {
-  return verstuur<Taak>(`/api/taken/${id}/status`, jsonInit('PATCH', { status }))
+export function zetStatus(id: number, status: Status, positie?: number): Promise<Taak> {
+  const body = positie === undefined ? { status } : { status, positie }
+  return verstuur<Taak>(`/api/taken/${id}/status`, jsonInit('PATCH', body))
 }

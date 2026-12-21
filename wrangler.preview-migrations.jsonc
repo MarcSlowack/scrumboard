@@ -8,7 +8,7 @@
     {
       "binding": "DB",
       "database_name": "scrumboard-preview",
-      "database_id": "VUL_IN_ID_VAN_SCRUMBOARD_PREVIEW",
+      "database_id": "4ea493c3-4cf4-4295-9a90-57f5f6b0c60f",
       "migrations_dir": "migrations",
     },
   ],

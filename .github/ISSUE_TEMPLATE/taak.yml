@@ -1,0 +1,28 @@
+name: Taak
+description: Een afgebakende taak die Claude kan oppakken
+labels: [taak]
+body:
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: Waarom is dit nodig? Begin met @claude als Claude het meteen mag bouwen.
+    validations:
+      required: true
+  - type: textarea
+    id: resultaat
+    attributes:
+      label: Gewenst resultaat
+      description: Wat moet er na deze taak werken of zichtbaar zijn?
+    validations:
+      required: true
+  - type: textarea
+    id: criteria
+    attributes:
+      label: Acceptatiecriteria
+      description: Wanneer is het af? Een lijstje dat je kunt afvinken.
+      placeholder: |
+        - [ ] ...
+        - [ ] ...
+    validations:
+      required: true

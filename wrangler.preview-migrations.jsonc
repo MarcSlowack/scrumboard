@@ -1,0 +1,15 @@
+{
+  // Alleen voor `npm run db:migrate:preview`: past de migraties toe op de testdatabase.
+  // Houd database_name en database_id gelijk aan previews.d1_databases in wrangler.jsonc.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "scrumboard",
+  "compatibility_date": "2026-12-01",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "scrumboard-preview",
+      "database_id": "VUL_IN_ID_VAN_SCRUMBOARD_PREVIEW",
+      "migrations_dir": "migrations",
+    },
+  ],
+}

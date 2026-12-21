@@ -32,4 +32,3 @@ npm run check
 4. Marc reviewt en merget. Cloudflare draait de migraties en zet `main` live.
 
 Regels voor agents staan in [CLAUDE.md](CLAUDE.md).
-

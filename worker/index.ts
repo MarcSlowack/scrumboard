@@ -1,3 +1,5 @@
+import { taken } from './taken.ts'
+
 // Cloudflare Worker: serveert de app en de API. De database (D1) zit op env.DB.
 export interface Env {
   ASSETS: Fetcher
@@ -26,6 +28,9 @@ export default {
     if (pathname === '/api/gezondheid') {
       if (request.method !== 'GET') return fout(405, 'Alleen GET is toegestaan.')
       return gezondheid(env)
+    }
+    if (pathname === '/api/taken' || pathname.startsWith('/api/taken/')) {
+      return taken(request, env.DB)
     }
     if (pathname.startsWith('/api/')) return fout(404, 'Onbekende route.')
     return env.ASSETS.fetch(request)

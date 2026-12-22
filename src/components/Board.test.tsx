@@ -210,7 +210,8 @@ describe('Board', () => {
     fireEvent.dragEnd(kaart)
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Edit task: Taak 1' }))
+    expect(screen.queryByRole('button', { name: /^Edit/ })).not.toBeInTheDocument()
+    await user.click(screen.getByText('Taak 1'))
     expect(screen.getByRole('dialog', { name: 'Edit task' })).toBeInTheDocument()
     await user.clear(screen.getByLabelText('Title'))
     await user.type(screen.getByLabelText('Title'), 'Nieuw')

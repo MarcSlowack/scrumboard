@@ -162,7 +162,7 @@ describe('Backlog', () => {
     expect(screen.getByText('Taak 1')).toBeInTheDocument()
   })
 
-  it('vraagt om bevestiging met de titel en verwijdert de taak', async () => {
+  it('verwijdert de taak meteen, zonder bevestiging', async () => {
     let taken = [maakTaak({ id: 1, titel: 'Oud werk' })]
     const fetchMock = stubFetch((_url, init) => {
       if (init?.method === 'DELETE') {
@@ -171,28 +171,23 @@ describe('Backlog', () => {
       }
       return Response.json(taken)
     })
-    const confirmMock = vi.fn(() => true)
+    const confirmMock = vi.fn(() => false)
     vi.stubGlobal('confirm', confirmMock)
     const user = userEvent.setup()
     render(<Backlog />)
     await user.click(await screen.findByRole('button', { name: 'Delete task: Oud werk' }))
-    expect(confirmMock).toHaveBeenCalledWith(expect.stringContaining('Oud werk'))
+    expect(confirmMock).not.toHaveBeenCalled()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(await screen.findByText(/^The backlog is empty\./)).toBeInTheDocument()
     const del = fetchMock.mock.calls.find(([, init]) => init?.method === 'DELETE')
     expect(del?.[0]).toBe('/api/taken/1')
   })
 
-  it('verwijdert niets als de bevestiging wordt geweigerd', async () => {
-    const fetchMock = stubFetch(() => Response.json([maakTaak({ id: 1 })]))
-    vi.stubGlobal(
-      'confirm',
-      vi.fn(() => false),
-    )
-    const user = userEvent.setup()
+  it('heeft geen editknop op een taak', async () => {
+    stubFetch(() => Response.json([maakTaak({ id: 1 })]))
     render(<Backlog />)
-    await user.click(await screen.findByRole('button', { name: 'Delete task: Taak 1' }))
-    expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'DELETE')).toBe(false)
-    expect(screen.getByText('Taak 1')).toBeInTheDocument()
+    await screen.findByText('Taak 1')
+    expect(screen.queryByRole('button', { name: /^Edit/ })).not.toBeInTheDocument()
   })
 
   it('houdt de taak en toont een fout als verwijderen mislukt', async () => {
@@ -200,10 +195,6 @@ describe('Backlog', () => {
       init?.method === 'DELETE'
         ? Response.json({ fout: 'The database is not reachable.' }, { status: 503 })
         : Response.json([maakTaak({ id: 1 })]),
-    )
-    vi.stubGlobal(
-      'confirm',
-      vi.fn(() => true),
     )
     const user = userEvent.setup()
     render(<Backlog />)
@@ -220,8 +211,8 @@ describe('Backlog', () => {
     )
     const user = userEvent.setup()
     render(<Backlog />)
-    const knop = await screen.findByRole('button', { name: 'Edit task: Taak 1' })
-    knop.focus()
+    const kaart = (await screen.findByText('Taak 1')).closest('li')!
+    kaart.focus()
     await user.keyboard('{Enter}')
     expect(screen.getByRole('dialog', { name: 'Edit task' })).toBeInTheDocument()
     expect(screen.getByLabelText('Title')).toHaveValue('Taak 1')

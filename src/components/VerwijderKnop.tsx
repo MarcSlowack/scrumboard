@@ -8,14 +8,9 @@ interface Props {
   onFout: (melding: string | null) => void
 }
 
-/** Vuilbakje met een bevestiging. Een sleep die hier begint, is geen sleepactie. */
+/** Vuilbakje dat de taak meteen verwijdert. Een sleep die hier begint, is geen sleepactie. */
 export function VerwijderKnop({ taak, onVerwijderd, onFout }: Props) {
   async function verwijder() {
-    if (
-      !window.confirm(`Are you sure you want to delete "${taak.titel}"? This cannot be undone.`)
-    ) {
-      return
-    }
     onFout(null)
     try {
       await verwijderTaak(taak.id)

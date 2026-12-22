@@ -61,11 +61,18 @@ export function Backlog({ onSleep, onToetsTab, onNaarTab, ververs = 0 }: SleepPr
   }
 
   /** Toetsenbord: spatie pakt op, pijl omhoog of rechts kiest de tab Board, spatie laat los. */
-  function toets(e: KeyboardEvent, id: number, titel: string) {
+  function toets(e: KeyboardEvent, taak: Taak) {
     if (e.target !== e.currentTarget) return
+    const { id, titel } = taak
     const actief = gepakt?.id === id ? gepakt : null
     if (!actief) {
-      if (e.key !== ' ' && e.key !== 'Enter') return
+      if (e.key === 'Enter') {
+        // Enter opent de taak, spatie pakt hem op.
+        e.preventDefault()
+        setBewerk(taak)
+        return
+      }
+      if (e.key !== ' ') return
       e.preventDefault()
       setGepakt({ id, opTab: false })
       onSleep?.({ id, van: 'backlog' })
@@ -136,7 +143,7 @@ export function Backlog({ onSleep, onToetsTab, onNaarTab, ververs = 0 }: SleepPr
                 .join(' '),
               onDragStart: (e) => beginSleep(e, taak.id),
               onDragEnd: eindSleep,
-              onKeyDown: (e) => toets(e, taak.id, taak.titel),
+              onKeyDown: (e) => toets(e, taak),
             })}
             acties={(taak) => (
               <>

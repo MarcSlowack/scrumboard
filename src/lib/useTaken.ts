@@ -6,7 +6,7 @@ export type Laadstand =
   { soort: 'laden' } | { soort: 'fout'; melding: string } | { soort: 'klaar'; taken: Taak[] }
 
 /** Haalt de taken met een status op, nieuwste eerst. */
-export function useTaken(status: Status) {
+export function useTaken(status: Status, ververs = 0) {
   const [stand, setStand] = useState<Laadstand>({ soort: 'laden' })
   const [poging, setPoging] = useState(0)
 
@@ -24,7 +24,7 @@ export function useTaken(status: Status) {
     return () => {
       actief = false
     }
-  }, [status, poging])
+  }, [status, poging, ververs])
 
   const opnieuw = useCallback(() => {
     setStand({ soort: 'laden' })

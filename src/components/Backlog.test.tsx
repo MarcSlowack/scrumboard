@@ -49,7 +49,19 @@ describe('Backlog', () => {
     expect(await screen.findByText('Taak 1')).toBeInTheDocument()
   })
 
-  it('voegt een taak toe en laadt de lijst opnieuw', async () => {
+  it('toont de bever ook als er taken zijn, en één knop Nieuwe taak', async () => {
+    stubFetch(() => Response.json([maakTaak({ id: 1 })]))
+    const { container } = render(<Backlog />)
+    await screen.findByText('Taak 1')
+    expect(container.querySelector('img.backlog-bever')).toHaveAttribute(
+      'src',
+      '/huisstijl/bever-pauze.webp',
+    )
+    expect(screen.getByRole('button', { name: 'Nieuwe taak' })).toBeInTheDocument()
+    expect(screen.queryByLabelText('Titel')).not.toBeInTheDocument()
+  })
+
+  it('voegt een taak toe via de popup, sluit die en laadt de lijst opnieuw', async () => {
     const taken = [maakTaak({ id: 1 })]
     const fetchMock = stubFetch((_url, init) => {
       if (init?.method === 'POST') {
@@ -61,13 +73,33 @@ describe('Backlog', () => {
     const user = userEvent.setup()
     render(<Backlog />)
     await screen.findByText('Taak 1')
+    await user.click(screen.getByRole('button', { name: 'Nieuwe taak' }))
+    expect(screen.getByRole('dialog', { name: 'Nieuwe taak' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Titel')).toHaveFocus()
     await user.type(screen.getByLabelText('Titel'), 'Nieuw')
     await user.type(screen.getByLabelText('Omschrijving'), 'Uitleg')
     await user.click(screen.getByRole('button', { name: 'Taak toevoegen' }))
     expect(await screen.findByText('Uitleg')).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     const post = fetchMock.mock.calls.find(([, init]) => init?.method === 'POST')
     expect(JSON.parse(String(post?.[1]?.body))).toEqual({ titel: 'Nieuw', omschrijving: 'Uitleg' })
-    expect(screen.getByLabelText('Titel')).toHaveValue('')
+  })
+
+  it('sluit de popup met Annuleren en met Escape', async () => {
+    stubFetch(() => Response.json([]))
+    const user = userEvent.setup()
+    render(<Backlog />)
+    await screen.findByText(/^De backlog is leeg\./)
+    const knop = screen.getByRole('button', { name: 'Nieuwe taak' })
+
+    await user.click(knop)
+    await user.click(screen.getByRole('button', { name: 'Annuleren' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(knop).toHaveFocus()
+
+    await user.click(knop)
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
   it('eist een titel', async () => {
@@ -75,12 +107,13 @@ describe('Backlog', () => {
     const user = userEvent.setup()
     render(<Backlog />)
     await screen.findByText(/^De backlog is leeg\./)
+    await user.click(screen.getByRole('button', { name: 'Nieuwe taak' }))
     await user.click(screen.getByRole('button', { name: 'Taak toevoegen' }))
     expect(screen.getByRole('alert')).toHaveTextContent('Vul een titel in.')
     expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false)
   })
 
-  it('toont een fout van de API bij toevoegen', async () => {
+  it('houdt de popup open met de ingevulde tekst bij een fout', async () => {
     stubFetch((_url, init) =>
       init?.method === 'POST'
         ? Response.json({ fout: 'De titel mag niet leeg zijn.' }, { status: 400 })
@@ -89,9 +122,14 @@ describe('Backlog', () => {
     const user = userEvent.setup()
     render(<Backlog />)
     await screen.findByText(/^De backlog is leeg\./)
-    await user.type(screen.getByLabelText('Titel'), 'x')
+    await user.click(screen.getByRole('button', { name: 'Nieuwe taak' }))
+    await user.type(screen.getByLabelText('Titel'), 'Mijn titel')
+    await user.type(screen.getByLabelText('Omschrijving'), 'Mijn tekst')
     await user.click(screen.getByRole('button', { name: 'Taak toevoegen' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('De titel mag niet leeg zijn.')
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(screen.getByLabelText('Titel')).toHaveValue('Mijn titel')
+    expect(screen.getByLabelText('Omschrijving')).toHaveValue('Mijn tekst')
   })
 
   it('zet een taak naar To Do', async () => {

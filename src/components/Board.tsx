@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type DragEvent } from 'react'
 import { haalAlleTaken, zetStatus } from '../lib/api'
 import {
   BORD_STATUSSEN,
+  LEEG_TEKSTEN,
   STATUS_NAMEN,
   groepeer,
   verplaats,
@@ -110,7 +111,7 @@ export function Board() {
             return (
               <section
                 key={status}
-                className="kolom"
+                className={`kolom kolom-${status}`}
                 aria-labelledby={kopId}
                 onDragOver={(e) => sleepId !== null && e.preventDefault()}
                 onDrop={(e) => laatLosOp(e, status, taken.length)}
@@ -118,7 +119,7 @@ export function Board() {
                 <h3 id={kopId}>
                   {STATUS_NAMEN[status]} <span className="aantal">({taken.length})</span>
                 </h3>
-                {taken.length === 0 && <p className="leeg">Geen taken.</p>}
+                {taken.length === 0 && <p className="leeg">{LEEG_TEKSTEN[status]}</p>}
                 <ul className="taken">
                   {taken.map((taak, index) => (
                     <li

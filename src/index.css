@@ -1,13 +1,19 @@
 :root {
-  --bg: #f4f6f8;
+  /* Huisstijl "De drukkerij": twee inkten, blauw en geel. Zie docs/huisstijl.md. */
+  --bg: #f2f4ec;
   --paneel: #ffffff;
-  --inkt: #17202a;
-  --zacht: #56606b;
-  --lijn: #dde3e9;
-  --accent: #1f5f8b;
-  --goed: #2f7d4f;
-  --fout: #b4412f;
-  --radius: 12px;
+  --inkt: #1b2447;
+  --zacht: #525c78;
+  --lijn: #d3d8da;
+  --rand: #1b2447;
+  --accent: #2f45b5;
+  --op-accent: #ffffff;
+  --geel: #ffc93c;
+  --op-geel: #1b2447;
+  --goed: #23744a;
+  --fout: #b3321f;
+  --radius: 6px;
+  --koppen: 'Bricolage Grotesque Variable', ui-sans-serif, system-ui, sans-serif;
   font-family:
     'Inter',
     ui-sans-serif,
@@ -24,14 +30,16 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #11161b;
-    --paneel: #1a2027;
-    --inkt: #eef2f5;
-    --zacht: #a3adb7;
-    --lijn: #2c343d;
-    --accent: #6fb3e0;
-    --goed: #5cbf85;
-    --fout: #e8806f;
+    --bg: #121830;
+    --paneel: #1c2444;
+    --inkt: #f1f3fa;
+    --zacht: #aeb8d3;
+    --lijn: #35405f;
+    --rand: #7683b5;
+    --accent: #9db0ff;
+    --op-accent: #121830;
+    --goed: #6ccb95;
+    --fout: #ff9480;
   }
 }
 
@@ -43,11 +51,19 @@ body {
   margin: 0;
 }
 
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--koppen);
+}
+
 h1 {
   margin: 0;
-  line-height: 1.15;
-  font-size: clamp(1.8rem, 5vw, 2.8rem);
-  letter-spacing: -0.02em;
+  line-height: 1.05;
+  font-size: clamp(1.9rem, 6vw, 3.4rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
 }
 
 .wrap {
@@ -56,16 +72,17 @@ h1 {
 }
 
 .kop {
-  padding: 3rem 0 2rem;
-  border-bottom: 1px solid var(--lijn);
+  padding: clamp(1.25rem, 4vw, 2.5rem) 0;
+  border-bottom: 2px solid var(--rand);
 }
 
 .kicker {
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  font-size: 0.78rem;
-  font-weight: 600;
-  color: var(--accent);
+  display: inline-block;
+  padding: 0.1rem 0.6rem;
+  background: var(--geel);
+  color: var(--op-geel);
+  font-family: var(--koppen);
+  font-weight: 700;
   margin: 0 0 0.75rem;
 }
 
@@ -77,6 +94,8 @@ h1 {
 
 h2 {
   color: var(--inkt);
+  font-size: 1.6rem;
+  line-height: 1.2;
   margin: 0 0 1rem;
 }
 
@@ -92,7 +111,8 @@ h2 {
   min-height: 44px;
   padding: 0.5rem 1rem;
   border: 0;
-  border-bottom: 3px solid transparent;
+  border-bottom: 4px solid transparent;
+  border-radius: 0;
   background: none;
   color: var(--zacht);
   font: inherit;
@@ -101,8 +121,8 @@ h2 {
 }
 
 .tab[aria-current='page'] {
-  color: var(--accent);
-  border-bottom-color: var(--accent);
+  color: var(--inkt);
+  border-bottom-color: var(--geel);
 }
 
 button {
@@ -114,6 +134,22 @@ button {
   color: var(--accent);
   font: inherit;
   cursor: pointer;
+}
+
+button:hover:not(:disabled, .tab) {
+  background: var(--accent);
+  color: var(--op-accent);
+}
+
+button[type='submit'] {
+  background: var(--accent);
+  color: var(--op-accent);
+  font-weight: 600;
+}
+
+button[type='submit']:hover:not(:disabled) {
+  background: var(--inkt);
+  color: var(--bg);
 }
 
 button:disabled {
@@ -143,7 +179,7 @@ button:disabled {
 .formulier textarea {
   width: 100%;
   padding: 0.6rem 0.75rem;
-  border: 1px solid var(--lijn);
+  border: 1px solid var(--rand);
   border-radius: var(--radius);
   background: var(--paneel);
   color: var(--inkt);
@@ -164,9 +200,10 @@ button:disabled {
 
 .taak {
   padding: 1rem;
-  border: 1px solid var(--lijn);
+  border: 1.5px solid var(--rand);
   border-radius: var(--radius);
   background: var(--paneel);
+  box-shadow: 4px 4px 0 var(--kolomkleur, var(--geel));
   overflow-wrap: anywhere;
 }
 
@@ -220,10 +257,27 @@ button:disabled {
 
 .kolom {
   min-width: 0;
-  padding: 0.75rem;
+  padding: 0.75rem 1rem 1rem 0.75rem;
   border: 1px solid var(--lijn);
+  border-top: 6px solid var(--kolomkleur);
   border-radius: var(--radius);
   background: var(--bg);
+}
+
+.kolom-toDo {
+  --kolomkleur: var(--accent);
+}
+
+.kolom-inProgress {
+  --kolomkleur: var(--geel);
+}
+
+.kolom-onHold {
+  --kolomkleur: var(--zacht);
+}
+
+.kolom-done {
+  --kolomkleur: var(--goed);
 }
 
 .kolom h3 {
@@ -248,7 +302,8 @@ button:disabled {
 }
 
 .taak.slepen {
-  opacity: 0.5;
+  opacity: 0.6;
+  transform: rotate(-2deg);
 }
 
 .statuskeuze {
@@ -260,6 +315,11 @@ button:disabled {
 
 .statuskeuze select {
   min-height: 44px;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid var(--rand);
+  border-radius: var(--radius);
+  background: var(--paneel);
+  color: var(--inkt);
   font: inherit;
 }
 
@@ -279,5 +339,9 @@ button:disabled {
   * {
     animation: none !important;
     transition: none !important;
+  }
+
+  .taak.slepen {
+    transform: none;
   }
 }

@@ -147,6 +147,7 @@ h2 {
 }
 
 .tab {
+  position: relative;
   flex: 1 0 auto;
   min-height: 44px;
   padding: 0.5rem 1rem;
@@ -349,14 +350,47 @@ button:disabled {
   }
 }
 
+/* Het vuilbakje is even hoog als de titel; het klikvlak is onzichtbaar groter (minstens 44px). */
+.taak-kop {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.taak-kop h3 {
+  flex: 1;
+  min-width: 0;
+  margin: 0 0 0.25rem;
+}
+
 .vuilbak {
+  position: relative;
+  flex: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 44px;
-  padding: 0.5rem;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 1.05rem;
+  line-height: 1.2;
   color: var(--fout);
-  border-color: var(--fout);
+}
+
+.vuilbak::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 44px;
+  height: 44px;
+  transform: translate(-50%, -50%);
+}
+
+.taak .vuilbak {
+  margin-right: 0;
 }
 
 @media (hover: hover) {
@@ -394,15 +428,22 @@ button:disabled {
   border-bottom-color: var(--accent);
 }
 
+/* Alleen kleur: geen eigenschap die de maat of plek van de tab kan veranderen. */
 .tab-erboven {
-  outline-width: 3px;
   background: var(--accent);
   color: var(--op-accent);
 }
 
+/* Zweeft over de tab, zodat de tab niet groter wordt. */
 .tab-plek {
-  display: block;
-  font-size: 0.8rem;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 2px;
+  font-size: 0.7rem;
+  line-height: 1;
+  text-align: center;
+  pointer-events: none;
 }
 
 .tab-gedimd {
@@ -412,9 +453,8 @@ button:disabled {
 /* Tijdens het slepen: elke plek waar je mag loslaten krijgt een stippelrand. */
 .bord.sleept .kolom {
   border-style: dashed;
-  border-width: 2px;
-  border-top: 6px solid var(--kolomkleur);
   border-color: var(--accent);
+  border-top-style: solid;
   border-top-color: var(--kolomkleur);
 }
 
@@ -496,7 +536,7 @@ button:disabled {
 .kolom {
   min-width: 0;
   padding: 0.75rem 1rem 1rem 0.75rem;
-  border: 1px solid var(--lijn);
+  border: 2px solid var(--lijn);
   border-top: 6px solid var(--kolomkleur);
   border-radius: var(--radius);
   background: var(--bg);

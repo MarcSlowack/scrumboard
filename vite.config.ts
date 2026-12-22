@@ -7,6 +7,7 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
-    css: false,
+    // De stijlbestanden worden niet verwerkt, behalve index.css: een test leest daar de sleepstijlen uit.
+    css: { include: [/index\.css/] },
   },
 })

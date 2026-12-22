@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { HTMLAttributes, ReactNode } from 'react'
 import { Illustratie } from './Illustratie'
 import type { Laadstand } from '../lib/useTaken'
 import type { Beeld } from '../lib/beelden'
@@ -7,13 +7,16 @@ import type { Taak } from '../lib/taken'
 interface Props {
   stand: Laadstand
   leeg: string
-  beeld: Beeld
+  /** Illustratie bij een lege lijst. Laat weg als de pagina de bever zelf al toont. */
+  beeld?: Beeld
   onOpnieuw: () => void
   acties?: (taak: Taak) => ReactNode
+  /** Extra eigenschappen per taak, bijvoorbeeld om te kunnen slepen. */
+  taakProps?: (taak: Taak) => HTMLAttributes<HTMLLIElement> & { draggable?: boolean }
 }
 
 /** Toont laden, een fout met opnieuw proberen, of de lijst met taken. */
-export function TaakLijst({ stand, leeg, beeld, onOpnieuw, acties }: Props) {
+export function TaakLijst({ stand, leeg, beeld, onOpnieuw, acties, taakProps }: Props) {
   if (stand.soort === 'laden') return <p role="status">Taken laden…</p>
   if (stand.soort === 'fout') {
     return (
@@ -28,7 +31,7 @@ export function TaakLijst({ stand, leeg, beeld, onOpnieuw, acties }: Props) {
   if (stand.taken.length === 0) {
     return (
       <div className="leeg-staat">
-        <Illustratie beeld={beeld} className="leeg-beeld" />
+        {beeld && <Illustratie beeld={beeld} className="leeg-beeld" />}
         <p>{leeg}</p>
       </div>
     )
@@ -36,7 +39,7 @@ export function TaakLijst({ stand, leeg, beeld, onOpnieuw, acties }: Props) {
   return (
     <ul className="taken">
       {stand.taken.map((taak) => (
-        <li key={taak.id} className="taak">
+        <li key={taak.id} className="taak" {...taakProps?.(taak)}>
           <h3>{taak.titel}</h3>
           {taak.omschrijving !== '' && <p>{taak.omschrijving}</p>}
           {acties?.(taak)}

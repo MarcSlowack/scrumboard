@@ -44,4 +44,8 @@ blijft.
 
 - Kaarten zijn gedrukte briefjes: een duidelijke rand en een harde schaduw in de kolomkleur. In
   de lijsten Backlog en Archive is die schaduw geel.
-- Teksten zijn kort en nuchter, met een knipoog in de lege staten. Foutmeldingen blijven zakelijk.
+- Alle teksten in de app zijn Engels: kort en nuchter, met een knipoog in de lege staten (bijvoorbeeld
+  "Nothing to do. The beaver is taking a break."). Foutmeldingen blijven zakelijk. De naam van de app
+  is "Beaver@Work".
+- Slepen: zodra je sleept, krijgt elke plek waar je mag loslaten een stippelrand in `--accent`. De plek
+  waar de taak terechtkomt is geel en toont "Drop here". Plekken waar loslaten niet mag, worden gedimd.

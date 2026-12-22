@@ -49,7 +49,7 @@ describe('POST /api/taken', () => {
   it('geeft 400 bij een lege titel', async () => {
     const res = await vraag('/api/taken', 'POST', { titel: '  ' })
     expect(res.status).toBe(400)
-    expect(await res.json()).toEqual({ fout: 'De titel mag niet leeg zijn.' })
+    expect(await res.json()).toEqual({ fout: 'The title cannot be empty.' })
   })
 
   it('geeft 400 bij een ongeldige status', async () => {
@@ -159,6 +159,6 @@ describe('DELETE /api/taken/:id', () => {
   it('geeft 404 voor een onbekende id', async () => {
     const res = await vraag('/api/taken/99', 'DELETE')
     expect(res.status).toBe(404)
-    expect(await res.json()).toEqual({ fout: 'Taak niet gevonden.' })
+    expect(await res.json()).toEqual({ fout: 'Task not found.' })
   })
 })

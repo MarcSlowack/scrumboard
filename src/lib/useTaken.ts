@@ -18,7 +18,7 @@ export function useTaken(status: Status, ververs = 0) {
       })
       .catch((e: unknown) => {
         if (actief) {
-          setStand({ soort: 'fout', melding: e instanceof Error ? e.message : 'Laden mislukt.' })
+          setStand({ soort: 'fout', melding: e instanceof Error ? e.message : 'Loading failed.' })
         }
       })
     return () => {

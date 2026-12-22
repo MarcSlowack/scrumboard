@@ -18,7 +18,7 @@ async function leesJson(request: Request): Promise<{ body: unknown } | Response>
   try {
     return { body: await request.json() }
   } catch {
-    return fout(400, 'De aanvraag bevat geen geldige JSON.')
+    return fout(400, 'The request does not contain valid JSON.')
   }
 }
 
@@ -81,7 +81,7 @@ async function wijzig(db: D1Database, id: number, request: Request): Promise<Res
     )
     .bind(titel ?? null, omschrijving ?? null, positie ?? null, id)
     .first<Taak>()
-  return rij ? Response.json(rij) : fout(404, 'Taak niet gevonden.')
+  return rij ? Response.json(rij) : fout(404, 'Task not found.')
 }
 
 async function wijzigStatus(db: D1Database, id: number, request: Request): Promise<Response> {
@@ -89,7 +89,7 @@ async function wijzigStatus(db: D1Database, id: number, request: Request): Promi
   if (gelezen instanceof Response) return gelezen
   const invoer = leesStatusWijziging(gelezen.body)
   if (!invoer.ok) return fout(400, invoer.fout)
-  if (!(await haalTaak(db, id))) return fout(404, 'Taak niet gevonden.')
+  if (!(await haalTaak(db, id))) return fout(404, 'Task not found.')
   const { status } = invoer.waarde
   const positie = invoer.waarde.positie ?? (await volgendePositie(db, status))
   const rij = await db
@@ -99,12 +99,12 @@ async function wijzigStatus(db: D1Database, id: number, request: Request): Promi
     )
     .bind(status, positie, id)
     .first<Taak>()
-  return rij ? Response.json(rij) : fout(404, 'Taak niet gevonden.')
+  return rij ? Response.json(rij) : fout(404, 'Task not found.')
 }
 
 async function verwijder(db: D1Database, id: number): Promise<Response> {
   const rij = await db.prepare('DELETE FROM tasks WHERE id = ? RETURNING id').bind(id).first()
-  return rij ? new Response(null, { status: 204 }) : fout(404, 'Taak niet gevonden.')
+  return rij ? new Response(null, { status: 204 }) : fout(404, 'Task not found.')
 }
 
 /** Behandelt /api/taken en alles eronder. */
@@ -116,21 +116,21 @@ export async function taken(request: Request, db: D1Database): Promise<Response>
   if (delen.length === 0) {
     if (method === 'GET') return lijst(db, url)
     if (method === 'POST') return maakAan(db, request)
-    return fout(405, 'Alleen GET en POST zijn toegestaan.')
+    return fout(405, 'Only GET and POST are allowed.')
   }
 
-  if (!/^[1-9]\d*$/.test(delen[0]) || delen.length > 2) return fout(404, 'Onbekende route.')
+  if (!/^[1-9]\d*$/.test(delen[0]) || delen.length > 2) return fout(404, 'Unknown route.')
   const id = Number(delen[0])
-  if (!Number.isSafeInteger(id)) return fout(404, 'Onbekende route.')
+  if (!Number.isSafeInteger(id)) return fout(404, 'Unknown route.')
 
   if (delen.length === 1) {
     if (method === 'PATCH') return wijzig(db, id, request)
     if (method === 'DELETE') return verwijder(db, id)
-    return fout(405, 'Alleen PATCH en DELETE zijn toegestaan.')
+    return fout(405, 'Only PATCH and DELETE are allowed.')
   }
   if (delen[1] === 'status') {
     if (method === 'PATCH') return wijzigStatus(db, id, request)
-    return fout(405, 'Alleen PATCH is toegestaan.')
+    return fout(405, 'Only PATCH is allowed.')
   }
-  return fout(404, 'Onbekende route.')
+  return fout(404, 'Unknown route.')
 }

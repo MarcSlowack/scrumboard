@@ -387,14 +387,65 @@ button:disabled {
 }
 
 .tab-doel {
+  outline: 2px dashed var(--accent);
+  outline-offset: -2px;
   background: var(--geel);
   color: var(--op-geel);
   border-bottom-color: var(--accent);
 }
 
 .tab-erboven {
-  outline: 3px dashed var(--accent);
-  outline-offset: -3px;
+  outline-width: 3px;
+  background: var(--accent);
+  color: var(--op-accent);
+}
+
+.tab-plek {
+  display: block;
+  font-size: 0.8rem;
+}
+
+.tab-gedimd {
+  opacity: 0.4;
+}
+
+/* Tijdens het slepen: elke plek waar je mag loslaten krijgt een stippelrand. */
+.bord.sleept .kolom {
+  border-style: dashed;
+  border-width: 2px;
+  border-top: 6px solid var(--kolomkleur);
+  border-color: var(--accent);
+  border-top-color: var(--kolomkleur);
+}
+
+/* Plekken waar loslaten niet mag, worden gedimd. Loslaten daar zet de taak terug. */
+.pagina-backlog.sleept .backlog-lijst {
+  opacity: 0.4;
+}
+
+.plek {
+  display: grid;
+  place-items: center;
+  min-height: 4.5rem;
+  border: 2px dashed var(--accent);
+  border-radius: var(--radius);
+  background: var(--geel);
+  color: var(--op-geel);
+  font-family: var(--koppen);
+  font-weight: 700;
+}
+
+.taak.gepakt::after {
+  content: 'Drop here';
+  display: inline-block;
+  padding: 0.1rem 0.5rem;
+  background: var(--geel);
+  color: var(--op-geel);
+  font-weight: 700;
+}
+
+.taak.bewerkbaar {
+  cursor: pointer;
 }
 
 .popup-achtergrond {
@@ -449,6 +500,14 @@ button:disabled {
   border-top: 6px solid var(--kolomkleur);
   border-radius: var(--radius);
   background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  min-height: 9rem;
+}
+
+.kolom .taken {
+  flex: 1;
+  align-content: start;
 }
 
 .kolom-toDo {
@@ -501,7 +560,7 @@ button:disabled {
   .bord {
     grid-template-columns: repeat(4, minmax(220px, 1fr));
     overflow-x: auto;
-    align-items: start;
+    align-items: stretch;
   }
 }
 

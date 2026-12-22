@@ -28,7 +28,7 @@ export default function App() {
     try {
       await zetStatus(id, bestemming.status)
     } catch (err) {
-      setSleepFout(err instanceof Error ? err.message : 'Verplaatsen mislukt.')
+      setSleepFout(err instanceof Error ? err.message : 'Moving failed.')
     } finally {
       setVerververs((n) => n + 1)
     }
@@ -53,7 +53,7 @@ export default function App() {
         <div className="wrap kop-inhoud">
           <div>
             <p className="kicker">Scrumboard</p>
-            <h1>Bever@Work</h1>
+            <h1>Beaver@Work</h1>
           </div>
           <Illustratie beeld={BEVER_BORD} className="kop-beeld" />
         </div>
@@ -64,12 +64,22 @@ export default function App() {
           actief={pagina}
           onKies={setPagina}
           doel={doel}
+          sleept={sleep !== null || toetsTab}
           gekozen={toetsTab}
           onLaatLos={laatLosOpTab}
         />
       </div>
 
-      <main className={pagina === 'board' ? 'wrap inhoud inhoud-breed' : 'wrap inhoud'}>
+      <main
+        className={[
+          'wrap inhoud',
+          pagina === 'board' && 'inhoud-breed',
+          (sleep || toetsTab) && 'sleept',
+          `pagina-${pagina}`,
+        ]
+          .filter(Boolean)
+          .join(' ')}
+      >
         {sleepFout && (
           <p role="alert" className="melding-fout">
             {sleepFout}

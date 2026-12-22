@@ -1,14 +1,17 @@
 import { useRef, useState, type DragEvent, type KeyboardEvent } from 'react'
-import { verwijderTaak, zetStatus } from '../lib/api'
+import { zetStatus } from '../lib/api'
 import type { SleepProps } from '../lib/paginas'
+import type { Taak } from '../lib/taken'
 import { useTaken } from '../lib/useTaken'
-import { NieuweTaakDialoog } from './NieuweTaakDialoog'
+import { TaakDialoog } from './TaakDialoog'
 import { TaakLijst } from './TaakLijst'
+import { VerwijderKnop } from './VerwijderKnop'
 
 export function Backlog({ onSleep, onToetsTab, onNaarTab, ververs = 0 }: SleepProps) {
   const { stand, opnieuw } = useTaken('backlog', ververs)
   const [actieFout, setActieFout] = useState<string | null>(null)
   const [dialoogOpen, setDialoogOpen] = useState(false)
+  const [bewerk, setBewerk] = useState<Taak | null>(null)
   const [sleepId, setSleepId] = useState<number | null>(null)
   // Met het toetsenbord opgepakt: de taak en of de tab Board gekozen is.
   const [gepakt, setGepakt] = useState<{ id: number; opTab: boolean } | null>(null)
@@ -21,24 +24,7 @@ export function Backlog({ onSleep, onToetsTab, onNaarTab, ververs = 0 }: SleepPr
       await zetStatus(id, 'toDo')
       opnieuw()
     } catch (err) {
-      setActieFout(err instanceof Error ? err.message : 'Verplaatsen mislukt.')
-    }
-  }
-
-  async function verwijder(id: number, titel: string) {
-    if (
-      !window.confirm(
-        `Weet je zeker dat je "${titel}" wilt verwijderen? Dit kan niet ongedaan worden.`,
-      )
-    ) {
-      return
-    }
-    setActieFout(null)
-    try {
-      await verwijderTaak(id)
-      opnieuw()
-    } catch (err) {
-      setActieFout(err instanceof Error ? err.message : 'Verwijderen mislukt.')
+      setActieFout(err instanceof Error ? err.message : 'Moving failed.')
     }
   }
 
@@ -84,7 +70,7 @@ export function Backlog({ onSleep, onToetsTab, onNaarTab, ververs = 0 }: SleepPr
       setGepakt({ id, opTab: false })
       onSleep?.({ id, van: 'backlog' })
       setMelding(
-        `${titel} opgepakt. Pijl omhoog of naar rechts kiest de tab Board, spatie laat los, Escape annuleert.`,
+        `${titel} picked up. Arrow up or right chooses the Board tab, space drops, Escape cancels.`,
       )
       return
     }
@@ -92,22 +78,22 @@ export function Backlog({ onSleep, onToetsTab, onNaarTab, ververs = 0 }: SleepPr
       e.preventDefault()
       setGepakt({ id, opTab: true })
       onToetsTab?.(true)
-      setMelding('Tab Board gekozen. Spatie laat los.')
+      setMelding('Board tab chosen. Space drops.')
     } else if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') {
       e.preventDefault()
       setGepakt({ id, opTab: false })
       onToetsTab?.(false)
-      setMelding(`${titel} staat weer in de lijst.`)
+      setMelding(`${titel} is back in the list.`)
     } else if (e.key === 'Escape') {
       e.preventDefault()
-      stopToetsenbord('Verplaatsen geannuleerd.')
+      stopToetsenbord('Move cancelled.')
     } else if (e.key === ' ' || e.key === 'Enter') {
       e.preventDefault()
       if (actief.opTab) {
-        stopToetsenbord(`${titel} staat nu op To Do.`)
+        stopToetsenbord(`${titel} is now in To Do.`)
         onNaarTab?.(id, 'backlog')
       } else {
-        stopToetsenbord('Verplaatsen geannuleerd.')
+        stopToetsenbord('Move cancelled.')
       }
     }
   }
@@ -127,7 +113,7 @@ export function Backlog({ onSleep, onToetsTab, onNaarTab, ververs = 0 }: SleepPr
           <span className="stempel-plus" aria-hidden="true">
             +
           </span>
-          Nieuwe taak
+          New task
         </button>
       </div>
       {actieFout && (
@@ -139,8 +125,9 @@ export function Backlog({ onSleep, onToetsTab, onNaarTab, ververs = 0 }: SleepPr
         <div className="backlog-lijst">
           <TaakLijst
             stand={stand}
-            leeg="De backlog is leeg. De bever wacht op een nieuwe taak."
+            leeg="The backlog is empty. The beaver is waiting for a new task."
             onOpnieuw={opnieuw}
+            onBewerk={setBewerk}
             taakProps={(taak) => ({
               draggable: true,
               tabIndex: 0,
@@ -156,35 +143,12 @@ export function Backlog({ onSleep, onToetsTab, onNaarTab, ververs = 0 }: SleepPr
                 <button
                   type="button"
                   className="naar-todo"
-                  aria-label={`Naar To Do: ${taak.titel}`}
+                  aria-label={`Move to To Do: ${taak.titel}`}
                   onClick={() => naarToDo(taak.id)}
                 >
-                  Naar To Do
+                  Move to To Do
                 </button>
-                <button
-                  type="button"
-                  className="vuilbak"
-                  draggable={false}
-                  aria-label={`Verwijder taak: ${taak.titel}`}
-                  onClick={() => verwijder(taak.id, taak.titel)}
-                >
-                  <svg
-                    viewBox="0 0 24 24"
-                    width="20"
-                    height="20"
-                    aria-hidden="true"
-                    focusable="false"
-                  >
-                    <path
-                      d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                </button>
+                <VerwijderKnop taak={taak} onVerwijderd={opnieuw} onFout={setActieFout} />
               </>
             )}
           />
@@ -193,7 +157,10 @@ export function Backlog({ onSleep, onToetsTab, onNaarTab, ververs = 0 }: SleepPr
       <p aria-live="polite" className="alleen-schermlezer">
         {melding}
       </p>
-      {dialoogOpen && <NieuweTaakDialoog onAangemaakt={opnieuw} onSluit={sluitDialoog} />}
+      {dialoogOpen && <TaakDialoog onOpgeslagen={opnieuw} onSluit={sluitDialoog} />}
+      {bewerk && (
+        <TaakDialoog taak={bewerk} onOpgeslagen={opnieuw} onSluit={() => setBewerk(null)} />
+      )}
     </section>
   )
 }

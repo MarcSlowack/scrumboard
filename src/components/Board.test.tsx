@@ -45,15 +45,15 @@ describe('Board', () => {
     stubFetch(() => {
       if (eerste) {
         eerste = false
-        return Response.json({ fout: 'De database is niet bereikbaar.' }, { status: 503 })
+        return Response.json({ fout: 'The database is not reachable.' }, { status: 503 })
       }
       return Response.json(taken())
     })
     const user = userEvent.setup()
     render(<Board />)
-    expect(screen.getByRole('status')).toHaveTextContent('Taken laden')
-    expect(await screen.findByRole('alert')).toHaveTextContent('De database is niet bereikbaar.')
-    await user.click(screen.getByRole('button', { name: 'Opnieuw proberen' }))
+    expect(screen.getByRole('status')).toHaveTextContent('Loading tasks')
+    expect(await screen.findByRole('alert')).toHaveTextContent('The database is not reachable.')
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
     expect(await screen.findByText('Taak 1')).toBeInTheDocument()
   })
 
@@ -168,14 +168,54 @@ describe('Board', () => {
   it('toont een fout en herstelt het bord als opslaan mislukt', async () => {
     stubFetch((_u, init) =>
       init?.method === 'PATCH'
-        ? Response.json({ fout: 'Taak niet gevonden.' }, { status: 404 })
+        ? Response.json({ fout: 'Task not found.' }, { status: 404 })
         : Response.json(taken()),
     )
     render(<Board />)
     const kaart = (await screen.findByText('Taak 1')).closest('li')!
     fireEvent.dragStart(kaart)
     fireEvent.drop(screen.getByRole('region', { name: /^Done/ }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('Taak niet gevonden.')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Task not found.')
     expect(await screen.findByRole('heading', { name: 'To Do (2)' })).toBeInTheDocument()
+  })
+
+  it('toont stippelranden en Drop here op de plek onder de taak tijdens het slepen', async () => {
+    stubFetch(() => Response.json(taken()))
+    const { container } = render(<Board />)
+    const kaart = (await screen.findByText('Taak 1')).closest('li')!
+    const bord = container.querySelector('.bord')!
+    expect(bord).not.toHaveClass('sleept')
+    fireEvent.dragStart(kaart)
+    expect(bord).toHaveClass('sleept')
+    // Een lege kolom is over de volle hoogte een doel.
+    fireEvent.dragOver(screen.getByRole('region', { name: /^On Hold/ }))
+    const plek = within(screen.getByRole('region', { name: /^On Hold/ })).getByText('Drop here')
+    expect(plek).toHaveClass('plek')
+    expect(screen.getAllByText('Drop here')).toHaveLength(1)
+    fireEvent.dragEnd(kaart)
+    expect(screen.queryByText('Drop here')).not.toBeInTheDocument()
+    expect(bord).not.toHaveClass('sleept')
+  })
+
+  it('opent de popup Edit task bij een klik, maar niet bij slepen', async () => {
+    const fetchMock = stubFetch((_u, init) =>
+      init?.method === 'PATCH'
+        ? Response.json(maakTaak({ id: 1, status: 'toDo', titel: 'Nieuw' }))
+        : Response.json(taken()),
+    )
+    const user = userEvent.setup()
+    render(<Board />)
+    const kaart = (await screen.findByText('Taak 1')).closest('li')!
+    fireEvent.dragStart(kaart)
+    fireEvent.dragEnd(kaart)
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Edit task: Taak 1' }))
+    expect(screen.getByRole('dialog', { name: 'Edit task' })).toBeInTheDocument()
+    await user.clear(screen.getByLabelText('Title'))
+    await user.type(screen.getByLabelText('Title'), 'Nieuw')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(patches(fetchMock)).toEqual([['/api/taken/1', { titel: 'Nieuw', omschrijving: '' }]])
   })
 })

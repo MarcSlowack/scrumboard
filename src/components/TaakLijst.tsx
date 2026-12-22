@@ -11,6 +11,8 @@ interface Props {
   beeld?: Beeld
   onOpnieuw: () => void
   acties?: (taak: Taak) => ReactNode
+  /** Staat rechts van de titel, op de eerste regel. */
+  titelActie?: (taak: Taak) => ReactNode
   /** Een klik op de taak (of Enter) opent de taak om te bewerken. */
   onBewerk?: (taak: Taak) => void
   /** Extra eigenschappen per taak, bijvoorbeeld om te kunnen slepen. */
@@ -18,7 +20,16 @@ interface Props {
 }
 
 /** Toont laden, een fout met opnieuw proberen, of de lijst met taken. */
-export function TaakLijst({ stand, leeg, beeld, onOpnieuw, acties, onBewerk, taakProps }: Props) {
+export function TaakLijst({
+  stand,
+  leeg,
+  beeld,
+  onOpnieuw,
+  acties,
+  titelActie,
+  onBewerk,
+  taakProps,
+}: Props) {
   if (stand.soort === 'laden') return <p role="status">Loading tasks…</p>
   if (stand.soort === 'fout') {
     return (
@@ -72,7 +83,10 @@ export function TaakLijst({ stand, leeg, beeld, onOpnieuw, acties, onBewerk, taa
                 : undefined
             }
           >
-            <h3>{taak.titel}</h3>
+            <div className="taak-kop">
+              <h3>{taak.titel}</h3>
+              {titelActie?.(taak)}
+            </div>
             {taak.omschrijving !== '' && <p>{taak.omschrijving}</p>}
             {acties?.(taak)}
           </li>

@@ -28,7 +28,7 @@ export function VerwijderKnop({ taak, onVerwijderd, onFout }: Props) {
       aria-label={`Delete task: ${taak.titel}`}
       onClick={() => void verwijder()}
     >
-      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+      <svg viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" focusable="false">
         <path
           d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"
           fill="none"

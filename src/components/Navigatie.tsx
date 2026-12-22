@@ -48,7 +48,14 @@ export function Navigatie({
             aria-current={p.id === actief ? 'page' : undefined}
             onClick={() => onKies(p.id)}
             onDragOver={isDoel ? (e) => (e.preventDefault(), setErboven(true)) : undefined}
-            onDragLeave={isDoel ? () => setErboven(false) : undefined}
+            onDragLeave={
+              isDoel
+                ? (e) => {
+                    // Over een kind van de tab heen gaan is niet de tab verlaten.
+                    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setErboven(false)
+                  }
+                : undefined
+            }
             onDrop={isDoel ? (e) => laatLos(e, p.id) : undefined}
           >
             {p.naam}

@@ -155,8 +155,10 @@ export function Backlog({ onSleep, onToetsTab, onNaarTab, ververs = 0 }: SleepPr
                 >
                   Move to To Do
                 </button>
-                <VerwijderKnop taak={taak} onVerwijderd={opnieuw} onFout={setActieFout} />
               </>
+            )}
+            titelActie={(taak) => (
+              <VerwijderKnop taak={taak} onVerwijderd={opnieuw} onFout={setActieFout} />
             )}
           />
         </div>

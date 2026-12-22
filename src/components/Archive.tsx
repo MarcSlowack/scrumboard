@@ -24,7 +24,7 @@ export function Archive() {
         beeld={BEVER_ARCHIEF}
         onOpnieuw={opnieuw}
         onBewerk={setBewerk}
-        acties={(taak) => (
+        titelActie={(taak) => (
           <VerwijderKnop taak={taak} onVerwijderd={opnieuw} onFout={setActieFout} />
         )}
       />

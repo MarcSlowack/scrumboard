@@ -1,21 +1,18 @@
-import { useRef, useState, type DragEvent } from 'react'
+import { useRef, useState, type DragEvent, type KeyboardEvent } from 'react'
 import { verwijderTaak, zetStatus } from '../lib/api'
+import type { SleepProps } from '../lib/paginas'
 import { useTaken } from '../lib/useTaken'
 import { NieuweTaakDialoog } from './NieuweTaakDialoog'
 import { TaakLijst } from './TaakLijst'
 
-interface Props {
-  /** Meldt welke taak versleept wordt (of `null` als het slepen stopt), zodat de tab Board kan oplichten. */
-  onSleep?: (id: number | null) => void
-  /** Verandert als een taak buiten de lijst is verplaatst, zodat de lijst opnieuw laadt. */
-  ververs?: number
-}
-
-export function Backlog({ onSleep, ververs = 0 }: Props) {
+export function Backlog({ onSleep, onToetsTab, onNaarTab, ververs = 0 }: SleepProps) {
   const { stand, opnieuw } = useTaken('backlog', ververs)
   const [actieFout, setActieFout] = useState<string | null>(null)
   const [dialoogOpen, setDialoogOpen] = useState(false)
   const [sleepId, setSleepId] = useState<number | null>(null)
+  // Met het toetsenbord opgepakt: de taak en of de tab Board gekozen is.
+  const [gepakt, setGepakt] = useState<{ id: number; opTab: boolean } | null>(null)
+  const [melding, setMelding] = useState('')
   const nieuweKnop = useRef<HTMLButtonElement>(null)
 
   async function naarToDo(id: number) {
@@ -57,7 +54,7 @@ export function Backlog({ onSleep, ververs = 0 }: Props) {
       return
     }
     setSleepId(id)
-    onSleep?.(id)
+    onSleep?.({ id, van: 'backlog' })
     const dt: DataTransfer | undefined = e.dataTransfer
     if (dt) {
       dt.effectAllowed = 'move'
@@ -68,6 +65,51 @@ export function Backlog({ onSleep, ververs = 0 }: Props) {
   function eindSleep() {
     setSleepId(null)
     onSleep?.(null)
+  }
+
+  function stopToetsenbord(tekst: string) {
+    setGepakt(null)
+    setMelding(tekst)
+    onToetsTab?.(false)
+    onSleep?.(null)
+  }
+
+  /** Toetsenbord: spatie pakt op, pijl omhoog of rechts kiest de tab Board, spatie laat los. */
+  function toets(e: KeyboardEvent, id: number, titel: string) {
+    if (e.target !== e.currentTarget) return
+    const actief = gepakt?.id === id ? gepakt : null
+    if (!actief) {
+      if (e.key !== ' ' && e.key !== 'Enter') return
+      e.preventDefault()
+      setGepakt({ id, opTab: false })
+      onSleep?.({ id, van: 'backlog' })
+      setMelding(
+        `${titel} opgepakt. Pijl omhoog of naar rechts kiest de tab Board, spatie laat los, Escape annuleert.`,
+      )
+      return
+    }
+    if (e.key === 'ArrowUp' || e.key === 'ArrowRight') {
+      e.preventDefault()
+      setGepakt({ id, opTab: true })
+      onToetsTab?.(true)
+      setMelding('Tab Board gekozen. Spatie laat los.')
+    } else if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') {
+      e.preventDefault()
+      setGepakt({ id, opTab: false })
+      onToetsTab?.(false)
+      setMelding(`${titel} staat weer in de lijst.`)
+    } else if (e.key === 'Escape') {
+      e.preventDefault()
+      stopToetsenbord('Verplaatsen geannuleerd.')
+    } else if (e.key === ' ' || e.key === 'Enter') {
+      e.preventDefault()
+      if (actief.opTab) {
+        stopToetsenbord(`${titel} staat nu op To Do.`)
+        onNaarTab?.(id, 'backlog')
+      } else {
+        stopToetsenbord('Verplaatsen geannuleerd.')
+      }
+    }
   }
 
   return (
@@ -101,9 +143,13 @@ export function Backlog({ onSleep, ververs = 0 }: Props) {
             onOpnieuw={opnieuw}
             taakProps={(taak) => ({
               draggable: true,
-              className: sleepId === taak.id ? 'taak slepen' : 'taak',
+              tabIndex: 0,
+              className: ['taak', (sleepId === taak.id || gepakt?.id === taak.id) && 'slepen']
+                .filter(Boolean)
+                .join(' '),
               onDragStart: (e) => beginSleep(e, taak.id),
               onDragEnd: eindSleep,
+              onKeyDown: (e) => toets(e, taak.id, taak.titel),
             })}
             acties={(taak) => (
               <>
@@ -144,6 +190,9 @@ export function Backlog({ onSleep, ververs = 0 }: Props) {
           />
         </div>
       </div>
+      <p aria-live="polite" className="alleen-schermlezer">
+        {melding}
+      </p>
       {dialoogOpen && <NieuweTaakDialoog onAangemaakt={opnieuw} onSluit={sluitDialoog} />}
     </section>
   )

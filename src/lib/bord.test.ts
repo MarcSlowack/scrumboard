@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { maakTaak } from '../test/fetch'
-import { groepeer, verplaats, wijzigingen } from './bord'
+import { groepeer, verplaats, vind, wijzigingen } from './bord'
 
 const taken = [
   maakTaak({ id: 1, status: 'toDo', positie: 0 }),
@@ -58,5 +58,17 @@ describe('wijzigingen', () => {
     const voor = groepeer(taken)
     const na = verplaats(voor, 3, 'toDo', 0)
     expect(wijzigingen(voor, na).map((w) => w.id)).toEqual([3, 1, 2])
+  })
+})
+
+describe('vind', () => {
+  it('geeft kolom en plek van een taak', () => {
+    const k = groepeer(taken)
+    expect(vind(k, 3)).toEqual({ status: 'toDo', index: 2 })
+    expect(vind(k, 4)).toEqual({ status: 'done', index: 0 })
+  })
+
+  it('geeft null voor een taak die niet op het bord staat', () => {
+    expect(vind(groepeer(taken), 5)).toBeNull()
   })
 })

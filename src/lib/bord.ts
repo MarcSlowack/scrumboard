@@ -44,6 +44,15 @@ export function groepeer(taken: Taak[]): Kolommen {
   return kolommen
 }
 
+/** In welke kolom en op welke plek staat de taak? */
+export function vind(kolommen: Kolommen, id: number): { status: BordStatus; index: number } | null {
+  for (const status of BORD_STATUSSEN) {
+    const index = kolommen[status].findIndex((t) => t.id === id)
+    if (index !== -1) return { status, index }
+  }
+  return null
+}
+
 /** Geeft nieuwe kolommen waarin de taak op `index` van `naar` staat. Posities lopen weer van 0 op. */
 export function verplaats(
   kolommen: Kolommen,

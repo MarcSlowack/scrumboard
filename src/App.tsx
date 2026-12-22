@@ -3,7 +3,9 @@ import { Archive } from './components/Archive'
 import { Backlog } from './components/Backlog'
 import { Board } from './components/Board'
 import { DatabaseStatus } from './components/DatabaseStatus'
+import { Illustratie } from './components/Illustratie'
 import { Navigatie } from './components/Navigatie'
+import { BEVER_BORD } from './lib/beelden'
 import type { Pagina } from './lib/paginas'
 
 export default function App() {
@@ -12,9 +14,12 @@ export default function App() {
   return (
     <>
       <header className="kop">
-        <div className="wrap">
-          <p className="kicker">Scrumboard</p>
-          <h1>Alle taken op één plek.</h1>
+        <div className="wrap kop-inhoud">
+          <div>
+            <p className="kicker">Scrumboard</p>
+            <h1>Alle taken op één plek.</h1>
+          </div>
+          <Illustratie beeld={BEVER_BORD} className="kop-beeld" />
         </div>
       </header>
 

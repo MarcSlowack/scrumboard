@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { zetStatus } from '../lib/api'
+import { BEVER_PAUZE } from '../lib/beelden'
 import { useTaken } from '../lib/useTaken'
 import { NieuweTaakFormulier } from './NieuweTaakFormulier'
 import { TaakLijst } from './TaakLijst'
@@ -30,6 +31,7 @@ export function Backlog() {
       <TaakLijst
         stand={stand}
         leeg="De backlog is leeg. De bever wacht op een nieuwe taak."
+        beeld={BEVER_PAUZE}
         onOpnieuw={opnieuw}
         acties={(taak) => (
           <button

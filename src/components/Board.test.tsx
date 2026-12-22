@@ -95,46 +95,74 @@ describe('Board', () => {
     expect(patches(fetchMock)).toHaveLength(2)
   })
 
-  it('wijzigt de status via het menu', async () => {
+  it('heeft een kop voor schermlezers en geen knoppen of menu voor de status', async () => {
+    stubFetch(() => Response.json(taken()))
+    render(<Board />)
+    await screen.findByText('Taak 1')
+    expect(screen.getByRole('heading', { level: 2, name: 'Board' })).toHaveClass(
+      'alleen-schermlezer',
+    )
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Terug naar backlog|Archiveer/ })).toBeNull()
+  })
+
+  it('meldt het slepen met de status waarmee de taak begon', async () => {
+    stubFetch(() => Response.json(taken()))
+    const onSleep = vi.fn()
+    render(<Board onSleep={onSleep} />)
+    const kaart = (await screen.findByText('Taak 3')).closest('li')!
+    fireEvent.dragStart(kaart)
+    expect(onSleep).toHaveBeenLastCalledWith({ id: 3, van: 'done' })
+    fireEvent.dragEnd(kaart)
+    expect(onSleep).toHaveBeenLastCalledWith(null)
+  })
+
+  it('verplaatst met het toetsenbord en slaat pas op bij loslaten', async () => {
     const fetchMock = stubFetch((_u, init) =>
       init?.method === 'PATCH' ? Response.json(maakTaak({ id: 1 })) : Response.json(taken()),
     )
     const user = userEvent.setup()
     render(<Board />)
-    await user.selectOptions(await screen.findByLabelText('Status van Taak 1'), 'In Progress')
+    ;(await screen.findByText('Taak 1')).closest('li')!.focus()
+    await user.keyboard(' {ArrowRight}')
     expect(await screen.findByRole('heading', { name: 'In Progress (1)' })).toBeInTheDocument()
+    expect(patches(fetchMock)).toHaveLength(0)
+    expect(screen.getByText('Taak 1').closest('li')).toHaveFocus()
+    await user.keyboard(' ')
+    await vi.waitFor(() => expect(patches(fetchMock)).toHaveLength(2))
     expect(patches(fetchMock)).toContainEqual([
       '/api/taken/1/status',
       { status: 'inProgress', positie: 0 },
     ])
   })
 
-  it('archiveert een taak uit Done', async () => {
-    let lijst = taken()
-    const fetchMock = stubFetch((_u, init) => {
-      if (init?.method === 'PATCH') {
-        lijst = lijst.filter((t) => t.id !== 3)
-        return Response.json(maakTaak({ id: 3, status: 'archive' }))
-      }
-      return Response.json(lijst)
-    })
+  it('zet de taak terug bij Escape', async () => {
+    const fetchMock = stubFetch(() => Response.json(taken()))
     const user = userEvent.setup()
     render(<Board />)
-    await user.click(await screen.findByRole('button', { name: 'Archiveer: Taak 3' }))
-    expect(await screen.findByRole('heading', { name: 'Done (0)' })).toBeInTheDocument()
-    expect(patches(fetchMock)).toEqual([['/api/taken/3/status', { status: 'archive' }]])
+    ;(await screen.findByText('Taak 1')).closest('li')!.focus()
+    await user.keyboard(' {ArrowRight}{Escape}')
+    expect(await screen.findByRole('heading', { name: 'To Do (2)' })).toBeInTheDocument()
+    expect(patches(fetchMock)).toHaveLength(0)
   })
 
-  it('zet een taak uit To Do terug naar de backlog', async () => {
-    const fetchMock = stubFetch((_u, init) =>
-      init?.method === 'PATCH' ? Response.json(maakTaak({ id: 1 })) : Response.json(taken()),
-    )
+  it('kiest met het toetsenbord de tab Backlog (To Do) en Archive (Done)', async () => {
+    stubFetch(() => Response.json(taken()))
+    const onToetsTab = vi.fn()
+    const onNaarTab = vi.fn()
     const user = userEvent.setup()
-    render(<Board />)
-    await user.click(await screen.findByRole('button', { name: 'Terug naar backlog: Taak 1' }))
-    await screen.findByText('Taak 1')
-    expect(patches(fetchMock)).toEqual([['/api/taken/1/status', { status: 'backlog' }]])
-    expect(screen.queryByRole('button', { name: /Archiveer: Taak 1/ })).not.toBeInTheDocument()
+    render(<Board onToetsTab={onToetsTab} onNaarTab={onNaarTab} />)
+    ;(await screen.findByText('Taak 1')).closest('li')!.focus()
+    await user.keyboard(' {ArrowLeft}')
+    expect(onToetsTab).toHaveBeenLastCalledWith(true)
+    await user.keyboard(' ')
+    expect(onNaarTab).toHaveBeenLastCalledWith(1, 'toDo')
+
+    screen.getByText('Taak 3').closest('li')!.focus()
+    await user.keyboard(' {ArrowRight}')
+    expect(onToetsTab).toHaveBeenLastCalledWith(true)
+    await user.keyboard(' ')
+    expect(onNaarTab).toHaveBeenLastCalledWith(3, 'done')
   })
 
   it('toont een fout en herstelt het bord als opslaan mislukt', async () => {
@@ -143,9 +171,10 @@ describe('Board', () => {
         ? Response.json({ fout: 'Taak niet gevonden.' }, { status: 404 })
         : Response.json(taken()),
     )
-    const user = userEvent.setup()
     render(<Board />)
-    await user.selectOptions(await screen.findByLabelText('Status van Taak 1'), 'Done')
+    const kaart = (await screen.findByText('Taak 1')).closest('li')!
+    fireEvent.dragStart(kaart)
+    fireEvent.drop(screen.getByRole('region', { name: /^Done/ }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Taak niet gevonden.')
     expect(await screen.findByRole('heading', { name: 'To Do (2)' })).toBeInTheDocument()
   })

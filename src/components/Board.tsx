@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type DragEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type DragEvent, type KeyboardEvent } from 'react'
 import { haalAlleTaken, zetStatus } from '../lib/api'
 import {
   BORD_STATUSSEN,
@@ -6,23 +6,38 @@ import {
   STATUS_NAMEN,
   groepeer,
   verplaats,
+  vind,
   wijzigingen,
   type BordStatus,
   type Kolommen,
 } from '../lib/bord'
-import type { Taak } from '../lib/taken'
+import type { SleepProps } from '../lib/paginas'
 
 type Stand = { soort: 'laden' } | { soort: 'fout'; melding: string } | { soort: 'klaar' }
 
+/** Een taak die met het toetsenbord is opgepakt, met het bord zoals het was en of een tab gekozen is. */
+interface Gepakt {
+  id: number
+  origineel: Kolommen
+  opTab: boolean
+}
+
 const foutTekst = (e: unknown, standaard: string) => (e instanceof Error ? e.message : standaard)
 
-export function Board() {
+const UITLEG =
+  'Spatie pakt een taak op. Pijltjestoetsen verplaatsen, spatie laat los, Escape annuleert.'
+
+export function Board({ onSleep, onToetsTab, onNaarTab, ververs = 0 }: SleepProps) {
   const [stand, setStand] = useState<Stand>({ soort: 'laden' })
   const [kolommen, setKolommen] = useState<Kolommen>(() => groepeer([]))
   const [actieFout, setActieFout] = useState<string | null>(null)
   const [bezig, setBezig] = useState(false)
   const [sleepId, setSleepId] = useState<number | null>(null)
+  const [gepakt, setGepakt] = useState<Gepakt | null>(null)
+  const [melding, setMelding] = useState('')
   const [poging, setPoging] = useState(0)
+  const bordRef = useRef<HTMLDivElement>(null)
+  const fokusId = useRef<number | null>(null)
 
   useEffect(() => {
     let actief = true
@@ -38,18 +53,24 @@ export function Board() {
     return () => {
       actief = false
     }
-  }, [poging])
+  }, [poging, ververs])
+
+  // Een kaart die van kolom wisselt wordt opnieuw opgebouwd. Zet de focus daarna terug.
+  useEffect(() => {
+    const id = fokusId.current
+    if (id === null) return
+    fokusId.current = null
+    bordRef.current?.querySelector<HTMLElement>(`[data-taak="${id}"]`)?.focus()
+  }, [kolommen, gepakt])
 
   const opnieuw = useCallback(() => {
     setStand({ soort: 'laden' })
     setPoging((p) => p + 1)
   }, [])
 
-  /** Toont de nieuwe plek meteen en slaat die op. Bij een fout laden we het bord opnieuw. */
-  async function zet(id: number, naar: BordStatus, index: number) {
-    if (bezig) return
-    const nieuw = verplaats(kolommen, id, naar, index)
-    const lijst = wijzigingen(kolommen, nieuw)
+  /** Slaat de wijzigingen tussen `voor` en `nieuw` op. Bij een fout laden we het bord opnieuw. */
+  async function bewaar(voor: Kolommen, nieuw: Kolommen) {
+    const lijst = wijzigingen(voor, nieuw)
     if (lijst.length === 0) return
     setActieFout(null)
     setKolommen(nieuw)
@@ -64,31 +85,131 @@ export function Board() {
     }
   }
 
-  async function naarStatus(taak: Taak, status: 'archive' | 'backlog') {
+  function zet(id: number, naar: BordStatus, index: number) {
     if (bezig) return
-    setActieFout(null)
-    setBezig(true)
-    try {
-      await zetStatus(taak.id, status)
-      opnieuw()
-    } catch (e) {
-      setActieFout(foutTekst(e, 'Verplaatsen mislukt.'))
-    } finally {
-      setBezig(false)
+    void bewaar(kolommen, verplaats(kolommen, id, naar, index))
+  }
+
+  function beginSleep(e: DragEvent, id: number, status: BordStatus) {
+    setSleepId(id)
+    onSleep?.({ id, van: status })
+    const dt: DataTransfer | undefined = e.dataTransfer
+    if (dt) {
+      dt.effectAllowed = 'move'
+      dt.setData('text/plain', String(id))
     }
+  }
+
+  function eindSleep() {
+    setSleepId(null)
+    onSleep?.(null)
   }
 
   function laatLosOp(e: DragEvent, naar: BordStatus, index: number) {
     e.preventDefault()
     e.stopPropagation()
     const id = sleepId
-    setSleepId(null)
-    if (id !== null) void zet(id, naar, index)
+    eindSleep()
+    if (id !== null) zet(id, naar, index)
+  }
+
+  function stopToetsenbord(tekst: string) {
+    setGepakt(null)
+    setMelding(tekst)
+    onToetsTab?.(false)
+    onSleep?.(null)
+  }
+
+  /** Zet de opgepakte taak op een nieuwe plek in het voorbeeld; opslaan gebeurt pas bij loslaten. */
+  function toonOp(g: Gepakt, naar: BordStatus, index: number) {
+    const nieuw = verplaats(kolommen, g.id, naar, index)
+    fokusId.current = g.id
+    setKolommen(nieuw)
+    setGepakt({ ...g, opTab: false })
+    onToetsTab?.(false)
+    onSleep?.({ id: g.id, van: naar })
+    const plek = vind(nieuw, g.id)
+    setMelding(`${STATUS_NAMEN[naar]}, plek ${(plek?.index ?? 0) + 1} van ${nieuw[naar].length}.`)
+  }
+
+  function kiesTab(g: Gepakt, tab: string) {
+    fokusId.current = g.id
+    setGepakt({ ...g, opTab: true })
+    onToetsTab?.(true)
+    setMelding(`Tab ${tab} gekozen. Spatie laat los.`)
+  }
+
+  function toets(e: KeyboardEvent, id: number) {
+    if (e.target !== e.currentTarget) return
+    const plek = vind(kolommen, id)
+    if (!plek) return
+    const { status, index } = plek
+    const kolomNr = BORD_STATUSSEN.indexOf(status)
+
+    if (!gepakt || gepakt.id !== id) {
+      if (e.key !== ' ' && e.key !== 'Enter') return
+      e.preventDefault()
+      if (bezig) return
+      fokusId.current = id
+      setGepakt({ id, origineel: kolommen, opTab: false })
+      onSleep?.({ id, van: status })
+      setMelding(`Taak opgepakt. ${UITLEG}`)
+      return
+    }
+
+    const g = gepakt
+    // To Do kan links naar de tab Backlog, Done rechts naar de tab Archive.
+    const tabToets = status === 'toDo' ? 'ArrowLeft' : status === 'done' ? 'ArrowRight' : null
+    const tabNaam = status === 'toDo' ? 'Backlog' : 'Archive'
+
+    if (e.key === 'Escape') {
+      e.preventDefault()
+      fokusId.current = id
+      setKolommen(g.origineel)
+      stopToetsenbord('Verplaatsen geannuleerd.')
+    } else if (e.key === ' ' || e.key === 'Enter') {
+      e.preventDefault()
+      if (g.opTab) {
+        const van = status
+        stopToetsenbord('Taak verplaatst.')
+        onNaarTab?.(id, van)
+      } else {
+        stopToetsenbord(`Taak opgeslagen in ${STATUS_NAMEN[status]}.`)
+        void bewaar(g.origineel, kolommen)
+      }
+    } else if (e.key.startsWith('Arrow')) {
+      e.preventDefault()
+      if (g.opTab) {
+        // Elke andere pijl dan die naar de tab brengt de taak terug op het bord.
+        if (e.key !== tabToets) toonOp(g, status, index)
+        return
+      }
+      if (e.key === tabToets) {
+        kiesTab(g, tabNaam)
+      } else if (e.key === 'ArrowLeft' && kolomNr > 0) {
+        toonOp(g, BORD_STATUSSEN[kolomNr - 1], index)
+      } else if (e.key === 'ArrowRight' && kolomNr < BORD_STATUSSEN.length - 1) {
+        toonOp(g, BORD_STATUSSEN[kolomNr + 1], index)
+      } else if (e.key === 'ArrowUp' && index > 0) {
+        toonOp(g, status, index - 1)
+      } else if (e.key === 'ArrowDown' && index < kolommen[status].length - 1) {
+        toonOp(g, status, index + 1)
+      }
+    }
   }
 
   return (
     <section aria-labelledby="board-kop">
-      <h2 id="board-kop">Board</h2>
+      <h2 id="board-kop" className="alleen-schermlezer">
+        Board
+      </h2>
+      <p id="bord-uitleg" className="alleen-schermlezer">
+        {UITLEG} Vanuit To Do ga je met pijl naar links naar de tab Backlog, vanuit Done met pijl
+        naar rechts naar de tab Archive.
+      </p>
+      <p aria-live="polite" className="alleen-schermlezer">
+        {melding}
+      </p>
       {actieFout && (
         <p role="alert" className="melding-fout">
           {actieFout}
@@ -104,7 +225,7 @@ export function Board() {
         </div>
       )}
       {stand.soort === 'klaar' && (
-        <div className="bord">
+        <div className="bord" ref={bordRef}>
           {BORD_STATUSSEN.map((status) => {
             const taken = kolommen[status]
             const kopId = `kolom-${status}`
@@ -124,59 +245,21 @@ export function Board() {
                   {taken.map((taak, index) => (
                     <li
                       key={taak.id}
-                      className={sleepId === taak.id ? 'taak slepen' : 'taak'}
+                      data-taak={taak.id}
+                      className={
+                        sleepId === taak.id || gepakt?.id === taak.id ? 'taak slepen' : 'taak'
+                      }
                       draggable={!bezig}
-                      onDragStart={(e) => {
-                        setSleepId(taak.id)
-                        const dt: DataTransfer | undefined = e.dataTransfer
-                        if (dt) {
-                          dt.effectAllowed = 'move'
-                          dt.setData('text/plain', String(taak.id))
-                        }
-                      }}
-                      onDragEnd={() => setSleepId(null)}
+                      tabIndex={0}
+                      aria-describedby="bord-uitleg"
+                      onDragStart={(e) => beginSleep(e, taak.id, status)}
+                      onDragEnd={eindSleep}
                       onDragOver={(e) => sleepId !== null && e.preventDefault()}
                       onDrop={(e) => laatLosOp(e, status, index)}
+                      onKeyDown={(e) => toets(e, taak.id)}
                     >
                       <h4>{taak.titel}</h4>
                       {taak.omschrijving !== '' && <p>{taak.omschrijving}</p>}
-                      <label className="statuskeuze">
-                        <span>Status van {taak.titel}</span>
-                        <select
-                          value={status}
-                          disabled={bezig}
-                          onChange={(e) => {
-                            const naar = BORD_STATUSSEN.find((s) => s === e.target.value)
-                            if (naar) void zet(taak.id, naar, kolommen[naar].length)
-                          }}
-                        >
-                          {BORD_STATUSSEN.map((s) => (
-                            <option key={s} value={s}>
-                              {STATUS_NAMEN[s]}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      {status === 'toDo' && (
-                        <button
-                          type="button"
-                          disabled={bezig}
-                          aria-label={`Terug naar backlog: ${taak.titel}`}
-                          onClick={() => naarStatus(taak, 'backlog')}
-                        >
-                          Terug naar backlog
-                        </button>
-                      )}
-                      {status === 'done' && (
-                        <button
-                          type="button"
-                          disabled={bezig}
-                          aria-label={`Archiveer: ${taak.titel}`}
-                          onClick={() => naarStatus(taak, 'archive')}
-                        >
-                          Archiveer
-                        </button>
-                      )}
                     </li>
                   ))}
                 </ul>

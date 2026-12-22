@@ -6,22 +6,27 @@ import { Illustratie } from './components/Illustratie'
 import { Navigatie } from './components/Navigatie'
 import { zetStatus } from './lib/api'
 import { BEVER_BORD } from './lib/beelden'
-import type { Pagina } from './lib/paginas'
+import { tabDoel, type Pagina, type Sleep } from './lib/paginas'
+import type { Status } from './lib/taken'
 
 export default function App() {
   const [pagina, setPagina] = useState<Pagina>('backlog')
-  const [sleepId, setSleepId] = useState<number | null>(null)
+  const [sleep, setSleep] = useState<Sleep | null>(null)
+  const [toetsTab, setToetsTab] = useState(false)
   const [ververs, setVerververs] = useState(0)
   const [sleepFout, setSleepFout] = useState<string | null>(null)
 
-  /** Een taak uit de backlog is op de tab Board losgelaten: hij gaat onderaan To Do. */
-  async function laatLosOpBoard() {
-    const id = sleepId
-    setSleepId(null)
-    if (id === null) return
+  const doel = sleep ? (tabDoel(sleep.van)?.pagina ?? null) : null
+
+  /** Zet een taak op de status die bij zijn tab hoort en laat de lijsten opnieuw laden. */
+  async function naarTab(id: number, van: Status) {
+    const bestemming = tabDoel(van)
+    setSleep(null)
+    setToetsTab(false)
+    if (!bestemming) return
     setSleepFout(null)
     try {
-      await zetStatus(id, 'toDo')
+      await zetStatus(id, bestemming.status)
     } catch (err) {
       setSleepFout(err instanceof Error ? err.message : 'Verplaatsen mislukt.')
     } finally {
@@ -29,13 +34,26 @@ export default function App() {
     }
   }
 
+  /** Een taak is met de muis op een tab losgelaten. Alleen de toegelaten tab doet iets. */
+  function laatLosOpTab(tab: Pagina) {
+    if (sleep && tabDoel(sleep.van)?.pagina === tab) void naarTab(sleep.id, sleep.van)
+    else setSleep(null)
+  }
+
+  function wijzigSleep(nieuw: Sleep | null) {
+    setSleep(nieuw)
+    if (!nieuw) setToetsTab(false)
+  }
+
+  const slepen = { onSleep: wijzigSleep, onToetsTab: setToetsTab, onNaarTab: naarTab, ververs }
+
   return (
     <>
       <header className="kop">
         <div className="wrap kop-inhoud">
           <div>
             <p className="kicker">Scrumboard</p>
-            <h1>Bever-werk</h1>
+            <h1>Bever@Work</h1>
           </div>
           <Illustratie beeld={BEVER_BORD} className="kop-beeld" />
         </div>
@@ -45,8 +63,9 @@ export default function App() {
         <Navigatie
           actief={pagina}
           onKies={setPagina}
-          sleept={sleepId !== null}
-          onLaatLosOpBoard={laatLosOpBoard}
+          doel={doel}
+          gekozen={toetsTab}
+          onLaatLos={laatLosOpTab}
         />
       </div>
 
@@ -56,8 +75,8 @@ export default function App() {
             {sleepFout}
           </p>
         )}
-        {pagina === 'backlog' && <Backlog onSleep={setSleepId} ververs={ververs} />}
-        {pagina === 'board' && <Board />}
+        {pagina === 'backlog' && <Backlog {...slepen} />}
+        {pagina === 'board' && <Board {...slepen} />}
         {pagina === 'archive' && <Archive />}
       </main>
     </>

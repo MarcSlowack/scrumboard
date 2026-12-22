@@ -493,23 +493,6 @@ button:disabled {
   transform: rotate(-2deg);
 }
 
-.statuskeuze {
-  display: grid;
-  gap: 0.25rem;
-  margin-bottom: 0.75rem;
-  font-size: 0.9rem;
-}
-
-.statuskeuze select {
-  min-height: 44px;
-  padding: 0.4rem 0.5rem;
-  border: 1px solid var(--rand);
-  border-radius: var(--radius);
-  background: var(--paneel);
-  color: var(--inkt);
-  font: inherit;
-}
-
 .taak button {
   margin-right: 0.5rem;
 }

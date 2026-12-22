@@ -49,16 +49,15 @@ describe('Backlog', () => {
     expect(await screen.findByText('Taak 1')).toBeInTheDocument()
   })
 
-  it('toont de bever ook als er taken zijn, en één knop Nieuwe taak', async () => {
-    stubFetch(() => Response.json([maakTaak({ id: 1 })]))
+  it('toont geen bever en geen zichtbare titel, ook niet bij een lege lijst', async () => {
+    stubFetch(() => Response.json([]))
     const { container } = render(<Backlog />)
-    await screen.findByText('Taak 1')
-    expect(container.querySelector('img.backlog-bever')).toHaveAttribute(
-      'src',
-      '/huisstijl/bever-pauze.webp',
+    await screen.findByText(/^De backlog is leeg\./)
+    expect(container.querySelector('img')).toBeNull()
+    expect(screen.getByRole('heading', { level: 2, name: 'Backlog' })).toHaveClass(
+      'alleen-schermlezer',
     )
-    expect(screen.getByRole('button', { name: 'Nieuwe taak' })).toBeInTheDocument()
-    expect(screen.queryByLabelText('Titel')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Nieuwe taak/ })).toBeInTheDocument()
   })
 
   it('voegt een taak toe via de popup, sluit die en laadt de lijst opnieuw', async () => {
@@ -73,7 +72,7 @@ describe('Backlog', () => {
     const user = userEvent.setup()
     render(<Backlog />)
     await screen.findByText('Taak 1')
-    await user.click(screen.getByRole('button', { name: 'Nieuwe taak' }))
+    await user.click(screen.getByRole('button', { name: /Nieuwe taak/ }))
     expect(screen.getByRole('dialog', { name: 'Nieuwe taak' })).toBeInTheDocument()
     expect(screen.getByLabelText('Titel')).toHaveFocus()
     await user.type(screen.getByLabelText('Titel'), 'Nieuw')
@@ -90,7 +89,7 @@ describe('Backlog', () => {
     const user = userEvent.setup()
     render(<Backlog />)
     await screen.findByText(/^De backlog is leeg\./)
-    const knop = screen.getByRole('button', { name: 'Nieuwe taak' })
+    const knop = screen.getByRole('button', { name: /Nieuwe taak/ })
 
     await user.click(knop)
     await user.click(screen.getByRole('button', { name: 'Annuleren' }))
@@ -107,7 +106,7 @@ describe('Backlog', () => {
     const user = userEvent.setup()
     render(<Backlog />)
     await screen.findByText(/^De backlog is leeg\./)
-    await user.click(screen.getByRole('button', { name: 'Nieuwe taak' }))
+    await user.click(screen.getByRole('button', { name: /Nieuwe taak/ }))
     await user.click(screen.getByRole('button', { name: 'Taak toevoegen' }))
     expect(screen.getByRole('alert')).toHaveTextContent('Vul een titel in.')
     expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false)
@@ -122,7 +121,7 @@ describe('Backlog', () => {
     const user = userEvent.setup()
     render(<Backlog />)
     await screen.findByText(/^De backlog is leeg\./)
-    await user.click(screen.getByRole('button', { name: 'Nieuwe taak' }))
+    await user.click(screen.getByRole('button', { name: /Nieuwe taak/ }))
     await user.type(screen.getByLabelText('Titel'), 'Mijn titel')
     await user.type(screen.getByLabelText('Omschrijving'), 'Mijn tekst')
     await user.click(screen.getByRole('button', { name: 'Taak toevoegen' }))
@@ -160,6 +159,56 @@ describe('Backlog', () => {
     render(<Backlog />)
     await user.click(await screen.findByRole('button', { name: 'Naar To Do: Taak 1' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Taak niet gevonden.')
+    expect(screen.getByText('Taak 1')).toBeInTheDocument()
+  })
+
+  it('vraagt om bevestiging met de titel en verwijdert de taak', async () => {
+    let taken = [maakTaak({ id: 1, titel: 'Oud werk' })]
+    const fetchMock = stubFetch((_url, init) => {
+      if (init?.method === 'DELETE') {
+        taken = []
+        return new Response(null, { status: 204 })
+      }
+      return Response.json(taken)
+    })
+    const confirmMock = vi.fn(() => true)
+    vi.stubGlobal('confirm', confirmMock)
+    const user = userEvent.setup()
+    render(<Backlog />)
+    await user.click(await screen.findByRole('button', { name: 'Verwijder taak: Oud werk' }))
+    expect(confirmMock).toHaveBeenCalledWith(expect.stringContaining('Oud werk'))
+    expect(await screen.findByText(/^De backlog is leeg\./)).toBeInTheDocument()
+    const del = fetchMock.mock.calls.find(([, init]) => init?.method === 'DELETE')
+    expect(del?.[0]).toBe('/api/taken/1')
+  })
+
+  it('verwijdert niets als de bevestiging wordt geweigerd', async () => {
+    const fetchMock = stubFetch(() => Response.json([maakTaak({ id: 1 })]))
+    vi.stubGlobal(
+      'confirm',
+      vi.fn(() => false),
+    )
+    const user = userEvent.setup()
+    render(<Backlog />)
+    await user.click(await screen.findByRole('button', { name: 'Verwijder taak: Taak 1' }))
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'DELETE')).toBe(false)
+    expect(screen.getByText('Taak 1')).toBeInTheDocument()
+  })
+
+  it('houdt de taak en toont een fout als verwijderen mislukt', async () => {
+    stubFetch((_url, init) =>
+      init?.method === 'DELETE'
+        ? Response.json({ fout: 'De database is niet bereikbaar.' }, { status: 503 })
+        : Response.json([maakTaak({ id: 1 })]),
+    )
+    vi.stubGlobal(
+      'confirm',
+      vi.fn(() => true),
+    )
+    const user = userEvent.setup()
+    render(<Backlog />)
+    await user.click(await screen.findByRole('button', { name: 'Verwijder taak: Taak 1' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('De database is niet bereikbaar.')
     expect(screen.getByText('Taak 1')).toBeInTheDocument()
   })
 })

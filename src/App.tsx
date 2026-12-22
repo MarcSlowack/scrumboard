@@ -35,7 +35,7 @@ export default function App() {
         <div className="wrap kop-inhoud">
           <div>
             <p className="kicker">Scrumboard</p>
-            <h1>Alle taken op één plek.</h1>
+            <h1>Bever-werk</h1>
           </div>
           <Illustratie beeld={BEVER_BORD} className="kop-beeld" />
         </div>

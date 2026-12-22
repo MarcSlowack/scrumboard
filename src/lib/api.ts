@@ -52,3 +52,13 @@ export function zetStatus(id: number, status: Status, positie?: number): Promise
   const body = positie === undefined ? { status } : { status, positie }
   return verstuur<Taak>(`/api/taken/${id}/status`, jsonInit('PATCH', body))
 }
+
+export async function verwijderTaak(id: number): Promise<void> {
+  let res: Response
+  try {
+    res = await fetch(`/api/taken/${id}`, { method: 'DELETE' })
+  } catch {
+    throw new Error('De server is niet bereikbaar. Controleer je verbinding.')
+  }
+  if (!res.ok) throw new Error(await leesFout(res))
+}

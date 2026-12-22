@@ -147,3 +147,18 @@ describe('PATCH /api/taken/:id/status', () => {
     expect((await vraag('/api/taken/1/iets', 'PATCH', {})).status).toBe(404)
   })
 })
+
+describe('DELETE /api/taken/:id', () => {
+  it('verwijdert de taak definitief', async () => {
+    await maak({ titel: 'weg' })
+    const res = await vraag('/api/taken/1', 'DELETE')
+    expect(res.status).toBe(204)
+    expect(await (await vraag('/api/taken')).json()).toEqual([])
+  })
+
+  it('geeft 404 voor een onbekende id', async () => {
+    const res = await vraag('/api/taken/99', 'DELETE')
+    expect(res.status).toBe(404)
+    expect(await res.json()).toEqual({ fout: 'Taak niet gevonden.' })
+  })
+})

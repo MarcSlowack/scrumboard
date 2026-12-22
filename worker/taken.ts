@@ -102,6 +102,11 @@ async function wijzigStatus(db: D1Database, id: number, request: Request): Promi
   return rij ? Response.json(rij) : fout(404, 'Taak niet gevonden.')
 }
 
+async function verwijder(db: D1Database, id: number): Promise<Response> {
+  const rij = await db.prepare('DELETE FROM tasks WHERE id = ? RETURNING id').bind(id).first()
+  return rij ? new Response(null, { status: 204 }) : fout(404, 'Taak niet gevonden.')
+}
+
 /** Behandelt /api/taken en alles eronder. */
 export async function taken(request: Request, db: D1Database): Promise<Response> {
   const url = new URL(request.url)
@@ -120,7 +125,8 @@ export async function taken(request: Request, db: D1Database): Promise<Response>
 
   if (delen.length === 1) {
     if (method === 'PATCH') return wijzig(db, id, request)
-    return fout(405, 'Alleen PATCH is toegestaan.')
+    if (method === 'DELETE') return verwijder(db, id)
+    return fout(405, 'Alleen PATCH en DELETE zijn toegestaan.')
   }
   if (delen[1] === 'status') {
     if (method === 'PATCH') return wijzigStatus(db, id, request)

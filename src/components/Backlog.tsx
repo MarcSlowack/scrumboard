@@ -1,8 +1,6 @@
 import { useRef, useState, type DragEvent } from 'react'
-import { zetStatus } from '../lib/api'
-import { BEVER_PAUZE } from '../lib/beelden'
+import { verwijderTaak, zetStatus } from '../lib/api'
 import { useTaken } from '../lib/useTaken'
-import { Illustratie } from './Illustratie'
 import { NieuweTaakDialoog } from './NieuweTaakDialoog'
 import { TaakLijst } from './TaakLijst'
 
@@ -30,12 +28,34 @@ export function Backlog({ onSleep, ververs = 0 }: Props) {
     }
   }
 
+  async function verwijder(id: number, titel: string) {
+    if (
+      !window.confirm(
+        `Weet je zeker dat je "${titel}" wilt verwijderen? Dit kan niet ongedaan worden.`,
+      )
+    ) {
+      return
+    }
+    setActieFout(null)
+    try {
+      await verwijderTaak(id)
+      opnieuw()
+    } catch (err) {
+      setActieFout(err instanceof Error ? err.message : 'Verwijderen mislukt.')
+    }
+  }
+
   function sluitDialoog() {
     setDialoogOpen(false)
     nieuweKnop.current?.focus()
   }
 
   function beginSleep(e: DragEvent, id: number) {
+    // Een sleep die op een knop (zoals het vuilbakje) begint, is geen sleepactie.
+    if (e.target instanceof Element && e.target.closest('button')) {
+      e.preventDefault()
+      return
+    }
     setSleepId(id)
     onSleep?.(id)
     const dt: DataTransfer | undefined = e.dataTransfer
@@ -53,13 +73,18 @@ export function Backlog({ onSleep, ververs = 0 }: Props) {
   return (
     <section aria-labelledby="backlog-kop" className="backlog">
       <div className="backlog-kop">
-        <h2 id="backlog-kop">Backlog</h2>
+        <h2 id="backlog-kop" className="alleen-schermlezer">
+          Backlog
+        </h2>
         <button
           ref={nieuweKnop}
           type="button"
-          className="primair"
+          className="stempel"
           onClick={() => setDialoogOpen(true)}
         >
+          <span className="stempel-plus" aria-hidden="true">
+            +
+          </span>
           Nieuwe taak
         </button>
       </div>
@@ -81,18 +106,43 @@ export function Backlog({ onSleep, ververs = 0 }: Props) {
               onDragEnd: eindSleep,
             })}
             acties={(taak) => (
-              <button
-                type="button"
-                className="naar-todo"
-                aria-label={`Naar To Do: ${taak.titel}`}
-                onClick={() => naarToDo(taak.id)}
-              >
-                Naar To Do
-              </button>
+              <>
+                <button
+                  type="button"
+                  className="naar-todo"
+                  aria-label={`Naar To Do: ${taak.titel}`}
+                  onClick={() => naarToDo(taak.id)}
+                >
+                  Naar To Do
+                </button>
+                <button
+                  type="button"
+                  className="vuilbak"
+                  draggable={false}
+                  aria-label={`Verwijder taak: ${taak.titel}`}
+                  onClick={() => verwijder(taak.id, taak.titel)}
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    width="20"
+                    height="20"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <path
+                      d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </button>
+              </>
             )}
           />
         </div>
-        <Illustratie beeld={BEVER_PAUZE} className="backlog-bever" />
       </div>
       {dialoogOpen && <NieuweTaakDialoog onAangemaakt={opnieuw} onSluit={sluitDialoog} />}
     </section>

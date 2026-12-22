@@ -290,18 +290,80 @@ button:disabled {
 }
 
 .backlog-inhoud {
-  display: grid;
-  gap: 1.5rem;
-  align-items: start;
+  display: block;
 }
 
-.backlog-bever {
-  order: -1;
-  justify-self: center;
-  width: auto;
-  max-width: 100%;
-  height: 160px;
-  object-fit: contain;
+.alleen-schermlezer {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.backlog-kop {
+  justify-content: flex-end;
+}
+
+/* Gele drukkersstempel: licht gekanteld, recht bij hover, ingedrukt bij klikken. */
+.stempel {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 1.25rem;
+  border: 2px solid var(--op-geel);
+  background: var(--geel);
+  color: var(--op-geel);
+  font-family: var(--koppen);
+  font-size: 1.05rem;
+  font-weight: 700;
+  box-shadow: 4px 4px 0 var(--op-geel);
+  transform: rotate(-3deg);
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.stempel-plus {
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.stempel:active {
+  transform: rotate(0deg) translate(3px, 3px);
+  box-shadow: 1px 1px 0 var(--op-geel);
+}
+
+@media (hover: hover) {
+  button.stempel:hover:not(:disabled) {
+    background: var(--geel);
+    color: var(--op-geel);
+    transform: rotate(0deg);
+  }
+
+  button.stempel:active:hover:not(:disabled) {
+    transform: rotate(0deg) translate(3px, 3px);
+  }
+}
+
+.vuilbak {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  padding: 0.5rem;
+  color: var(--fout);
+  border-color: var(--fout);
+}
+
+@media (hover: hover) {
+  button.vuilbak:hover:not(:disabled) {
+    background: var(--fout);
+    color: var(--bg);
+  }
 }
 
 .backlog-lijst .taak[draggable='true'] {
@@ -310,17 +372,6 @@ button:disabled {
 
 /* Op desktop sleep je; het menu blijft voor het toetsenbord en komt in beeld bij focus. */
 @media (min-width: 720px) and (pointer: fine) {
-  .backlog-inhoud {
-    grid-template-columns: minmax(0, 1fr) 280px;
-  }
-
-  .backlog-bever {
-    order: 0;
-    height: 280px;
-    position: sticky;
-    top: 1rem;
-  }
-
   .naar-todo:not(:focus) {
     position: absolute;
     width: 1px;
@@ -477,7 +528,9 @@ button:disabled {
     transition: none !important;
   }
 
-  .taak.slepen {
+  .taak.slepen,
+  .stempel,
+  .stempel:active {
     transform: none;
   }
 }

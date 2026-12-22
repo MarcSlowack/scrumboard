@@ -19,7 +19,7 @@ describe('App', () => {
   it('toont de titel', () => {
     stubApi(Response.json({ ok: true }))
     render(<App />)
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Alle taken op één plek.')
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Bever-werk')
   })
 
   it('toont geen databasemelding meer', async () => {

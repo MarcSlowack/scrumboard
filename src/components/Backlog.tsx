@@ -29,7 +29,7 @@ export function Backlog() {
       )}
       <TaakLijst
         stand={stand}
-        leeg="De backlog is leeg."
+        leeg="De backlog is leeg. De bever wacht op een nieuwe taak."
         onOpnieuw={opnieuw}
         acties={(taak) => (
           <button

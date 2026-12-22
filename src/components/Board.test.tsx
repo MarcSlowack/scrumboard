@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { maakTaak, stubFetch } from '../test/fetch'
+import { LEEG_TEKSTEN } from '../lib/bord'
 import { Board } from './Board'
 
 afterEach(() => {
@@ -29,6 +30,14 @@ describe('Board', () => {
     expect(screen.getByRole('heading', { name: 'On Hold (0)' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Done (1)' })).toBeInTheDocument()
     expect(screen.queryByText('Taak 4')).not.toBeInTheDocument()
+  })
+
+  it('toont in elke lege kolom een eigen tekst', async () => {
+    stubFetch(() => Response.json([]))
+    render(<Board />)
+    for (const tekst of Object.values(LEEG_TEKSTEN)) {
+      expect(await screen.findByText(tekst)).toBeInTheDocument()
+    }
   })
 
   it('toont de laadstatus en een fout met opnieuw proberen', async () => {

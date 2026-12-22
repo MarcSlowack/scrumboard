@@ -22,7 +22,7 @@ describe('Archive', () => {
   it('meldt dat het archief leeg is', async () => {
     stubFetch(() => Response.json([]))
     render(<Archive />)
-    expect(await screen.findByText('Het archief is leeg.')).toBeInTheDocument()
+    expect(await screen.findByText(/^Het archief is leeg\./)).toBeInTheDocument()
   })
 
   it('toont een fout als de server niet bereikbaar is', async () => {

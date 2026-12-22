@@ -6,13 +6,22 @@ interface Props {
   onKies: (pagina: Pagina) => void
   /** De enige tab die nu mag oplichten omdat een taak daarop losgelaten mag worden. */
   doel?: Pagina | null
+  /** Er wordt gesleept: tabs waarop loslaten niet mag, worden gedimd. */
+  sleept?: boolean
   /** Het toetsenbord heeft dit doel gekozen: de tab toont dezelfde rand als bij slepen erboven. */
   gekozen?: boolean
   /** Een taak is losgelaten op de toegelaten tab. */
   onLaatLos?: (pagina: Pagina) => void
 }
 
-export function Navigatie({ actief, onKies, doel = null, gekozen = false, onLaatLos }: Props) {
+export function Navigatie({
+  actief,
+  onKies,
+  doel = null,
+  sleept = false,
+  gekozen = false,
+  onLaatLos,
+}: Props) {
   const [erboven, setErboven] = useState(false)
 
   function laatLos(e: DragEvent, pagina: Pagina) {
@@ -22,13 +31,14 @@ export function Navigatie({ actief, onKies, doel = null, gekozen = false, onLaat
   }
 
   return (
-    <nav aria-label="Hoofdnavigatie" className="tabs">
+    <nav aria-label="Main navigation" className="tabs">
       {PAGINAS.map((p) => {
         const isDoel = p.id === doel
         const klassen = [
           'tab',
           isDoel && 'tab-doel',
           isDoel && (erboven || gekozen) && 'tab-erboven',
+          sleept && !isDoel && 'tab-gedimd',
         ]
         return (
           <button
@@ -42,6 +52,11 @@ export function Navigatie({ actief, onKies, doel = null, gekozen = false, onLaat
             onDrop={isDoel ? (e) => laatLos(e, p.id) : undefined}
           >
             {p.naam}
+            {isDoel && (erboven || gekozen) && (
+              <span className="tab-plek" aria-hidden="true">
+                Drop here
+              </span>
+            )}
           </button>
         )
       })}

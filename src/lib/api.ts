@@ -11,7 +11,7 @@ async function leesFout(res: Response): Promise<string> {
   ) {
     return body.fout
   }
-  return 'Er ging iets mis. Probeer het opnieuw.'
+  return 'Something went wrong. Please try again.'
 }
 
 async function verstuur<T>(url: string, init?: RequestInit): Promise<T> {
@@ -19,7 +19,7 @@ async function verstuur<T>(url: string, init?: RequestInit): Promise<T> {
   try {
     res = await fetch(url, init)
   } catch {
-    throw new Error('De server is niet bereikbaar. Controleer je verbinding.')
+    throw new Error('The server is not reachable. Check your connection.')
   }
   if (!res.ok) throw new Error(await leesFout(res))
   return (await res.json()) as T
@@ -48,6 +48,10 @@ export function maakTaak(titel: string, omschrijving: string): Promise<Taak> {
   return verstuur<Taak>('/api/taken', jsonInit('POST', { titel, omschrijving }))
 }
 
+export function wijzigTaak(id: number, titel: string, omschrijving: string): Promise<Taak> {
+  return verstuur<Taak>(`/api/taken/${id}`, jsonInit('PATCH', { titel, omschrijving }))
+}
+
 export function zetStatus(id: number, status: Status, positie?: number): Promise<Taak> {
   const body = positie === undefined ? { status } : { status, positie }
   return verstuur<Taak>(`/api/taken/${id}/status`, jsonInit('PATCH', body))
@@ -58,7 +62,7 @@ export async function verwijderTaak(id: number): Promise<void> {
   try {
     res = await fetch(`/api/taken/${id}`, { method: 'DELETE' })
   } catch {
-    throw new Error('De server is niet bereikbaar. Controleer je verbinding.')
+    throw new Error('The server is not reachable. Check your connection.')
   }
   if (!res.ok) throw new Error(await leesFout(res))
 }

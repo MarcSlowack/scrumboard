@@ -14,10 +14,10 @@ export const STATUS_NAMEN: Record<BordStatus, string> = {
 
 /** Wat er in een kolom staat als er geen taken zijn. */
 export const LEEG_TEKSTEN: Record<BordStatus, string> = {
-  toDo: 'Niets te doen. De bever neemt pauze.',
-  inProgress: 'Er ligt nu niets op de drukpers.',
-  onHold: 'Niets staat stil. Mooi zo.',
-  done: 'Nog niets af. Dat komt wel.',
+  toDo: 'Nothing to do. The beaver is taking a break.',
+  inProgress: 'Nothing on the printing press right now.',
+  onHold: 'Nothing is standing still. Nice.',
+  done: 'Nothing finished yet. It will come.',
 }
 
 export type Kolommen = Record<BordStatus, Taak[]>

@@ -14,11 +14,11 @@ function fout(status: number, melding: string): Response {
 export async function gezondheid(env: Env): Promise<Response> {
   try {
     const rij = await env.DB.prepare('SELECT 1 AS ok').first<{ ok: number }>()
-    if (rij?.ok !== 1) return fout(503, 'De database gaf een onverwacht antwoord.')
+    if (rij?.ok !== 1) return fout(503, 'The database gave an unexpected response.')
     return Response.json({ ok: true, database: 'verbonden' })
   } catch (e) {
     console.error('Database niet bereikbaar', e)
-    return fout(503, 'De database is niet bereikbaar.')
+    return fout(503, 'The database is not reachable.')
   }
 }
 
@@ -26,13 +26,13 @@ export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url)
     if (pathname === '/api/gezondheid') {
-      if (request.method !== 'GET') return fout(405, 'Alleen GET is toegestaan.')
+      if (request.method !== 'GET') return fout(405, 'Only GET is allowed.')
       return gezondheid(env)
     }
     if (pathname === '/api/taken' || pathname.startsWith('/api/taken/')) {
       return taken(request, env.DB)
     }
-    if (pathname.startsWith('/api/')) return fout(404, 'Onbekende route.')
+    if (pathname.startsWith('/api/')) return fout(404, 'Unknown route.')
     return env.ASSETS.fetch(request)
   },
 } satisfies ExportedHandler<Env>

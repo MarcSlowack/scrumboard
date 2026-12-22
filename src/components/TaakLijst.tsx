@@ -11,19 +11,21 @@ interface Props {
   beeld?: Beeld
   onOpnieuw: () => void
   acties?: (taak: Taak) => ReactNode
+  /** Een klik op de taak of op Edit opent de taak om te bewerken. */
+  onBewerk?: (taak: Taak) => void
   /** Extra eigenschappen per taak, bijvoorbeeld om te kunnen slepen. */
   taakProps?: (taak: Taak) => HTMLAttributes<HTMLLIElement> & { draggable?: boolean }
 }
 
 /** Toont laden, een fout met opnieuw proberen, of de lijst met taken. */
-export function TaakLijst({ stand, leeg, beeld, onOpnieuw, acties, taakProps }: Props) {
-  if (stand.soort === 'laden') return <p role="status">Taken laden…</p>
+export function TaakLijst({ stand, leeg, beeld, onOpnieuw, acties, onBewerk, taakProps }: Props) {
+  if (stand.soort === 'laden') return <p role="status">Loading tasks…</p>
   if (stand.soort === 'fout') {
     return (
       <div role="alert" className="melding melding-fout">
         <p>{stand.melding}</p>
         <button type="button" onClick={onOpnieuw}>
-          Opnieuw proberen
+          Try again
         </button>
       </div>
     )
@@ -38,13 +40,42 @@ export function TaakLijst({ stand, leeg, beeld, onOpnieuw, acties, taakProps }: 
   }
   return (
     <ul className="taken">
-      {stand.taken.map((taak) => (
-        <li key={taak.id} className="taak" {...taakProps?.(taak)}>
-          <h3>{taak.titel}</h3>
-          {taak.omschrijving !== '' && <p>{taak.omschrijving}</p>}
-          {acties?.(taak)}
-        </li>
-      ))}
+      {stand.taken.map((taak) => {
+        const extra = taakProps?.(taak)
+        return (
+          <li
+            key={taak.id}
+            {...extra}
+            className={[extra?.className ?? 'taak', onBewerk && 'bewerkbaar']
+              .filter(Boolean)
+              .join(' ')}
+            onClick={
+              onBewerk
+                ? (e) => {
+                    // Knoppen op de kaart doen hun eigen werk.
+                    if (e.target instanceof Element && e.target.closest('button')) return
+                    onBewerk(taak)
+                  }
+                : undefined
+            }
+          >
+            <h3>{taak.titel}</h3>
+            {taak.omschrijving !== '' && <p>{taak.omschrijving}</p>}
+            {onBewerk && (
+              <button
+                type="button"
+                className="bewerk"
+                draggable={false}
+                aria-label={`Edit task: ${taak.titel}`}
+                onClick={() => onBewerk(taak)}
+              >
+                Edit
+              </button>
+            )}
+            {acties?.(taak)}
+          </li>
+        )
+      })}
     </ul>
   )
 }

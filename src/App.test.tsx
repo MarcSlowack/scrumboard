@@ -19,13 +19,13 @@ describe('App', () => {
   it('toont de titel', () => {
     stubApi(Response.json({ ok: true }))
     render(<App />)
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Bever@Work')
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Beaver@Work')
   })
 
-  it('toont geen databasemelding meer', async () => {
+  it('shows no database message', async () => {
     stubApi(Response.json({ ok: true }))
     render(<App />)
-    await screen.findByText(/^De backlog is leeg\./)
+    await screen.findByText(/^The backlog is empty\./)
     expect(screen.queryByText(/database/i)).not.toBeInTheDocument()
   })
 
@@ -49,7 +49,7 @@ describe('App', () => {
     fireEvent.drop(tab)
     fireEvent.dragEnd(kaart)
 
-    expect(await screen.findByText(/^De backlog is leeg\./)).toBeInTheDocument()
+    expect(await screen.findByText(/^The backlog is empty\./)).toBeInTheDocument()
     expect(tab).not.toHaveClass('tab-doel')
     const patch = fetchMock.mock.calls.find(([, init]) => init?.method === 'PATCH')
     expect(patch?.[0]).toBe('/api/taken/1/status')
@@ -59,7 +59,7 @@ describe('App', () => {
   it('toont een fout als slepen naar Board mislukt', async () => {
     stubFetch((_url, init) =>
       init?.method === 'PATCH'
-        ? Response.json({ fout: 'Taak niet gevonden.' }, { status: 404 })
+        ? Response.json({ fout: 'Task not found.' }, { status: 404 })
         : Response.json([maakTaak({ id: 1 })]),
     )
     render(<App />)
@@ -67,7 +67,7 @@ describe('App', () => {
     fireEvent.dragStart(kaart)
     fireEvent.drop(screen.getByRole('button', { name: 'Board' }))
     fireEvent.dragEnd(kaart)
-    expect(await screen.findByRole('alert')).toHaveTextContent('Taak niet gevonden.')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Task not found.')
     expect(await screen.findByText('Taak 1')).toBeInTheDocument()
   })
 
@@ -161,5 +161,21 @@ describe('App', () => {
     )
     const patch = fetchMock.mock.calls.find(([, i]) => i?.method === 'PATCH')
     expect(JSON.parse(String(patch?.[1]?.body))).toEqual({ status: 'toDo' })
+  })
+
+  it('dimt tijdens het slepen de tabs waar loslaten niet mag', async () => {
+    stubFetch(() => Response.json([maakTaak({ id: 1 })]))
+    render(<App />)
+    const kaart = (await screen.findByText('Taak 1')).closest('li')!
+    const board = screen.getByRole('button', { name: 'Board' })
+    const archive = screen.getByRole('button', { name: 'Archive' })
+    fireEvent.dragStart(kaart)
+    expect(board).toHaveClass('tab-doel')
+    expect(board).not.toHaveClass('tab-gedimd')
+    expect(archive).toHaveClass('tab-gedimd')
+    fireEvent.dragOver(board)
+    expect(board).toHaveTextContent('Drop here')
+    fireEvent.dragEnd(kaart)
+    expect(archive).not.toHaveClass('tab-gedimd')
   })
 })

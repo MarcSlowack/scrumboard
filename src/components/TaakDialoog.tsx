@@ -1,25 +1,33 @@
 import { type FormEvent, type KeyboardEvent, useEffect, useRef, useState } from 'react'
-import { maakTaak } from '../lib/api'
-import { MAX_OMSCHRIJVING, MAX_TITEL } from '../lib/taken'
+import { maakTaak, wijzigTaak } from '../lib/api'
+import { MAX_OMSCHRIJVING, MAX_TITEL, type Taak } from '../lib/taken'
 
 interface Props {
-  onAangemaakt: () => void
+  /** Een bestaande taak om te bewerken. Zonder taak maakt de popup een nieuwe taak. */
+  taak?: Taak
+  /** De taak is aangemaakt of opgeslagen. */
+  onOpgeslagen: () => void
   onSluit: () => void
 }
 
 const FOCUSBAAR = 'input, textarea, button:not(:disabled)'
 
-/** Popup om een taak toe te voegen. Bij een fout blijft de popup open met de ingevulde tekst. */
-export function NieuweTaakDialoog({ onAangemaakt, onSluit }: Props) {
-  const [titel, setTitel] = useState('')
-  const [omschrijving, setOmschrijving] = useState('')
+/** Popup om een taak toe te voegen of te bewerken. Bij een fout blijft de popup open met de ingevulde tekst. */
+export function TaakDialoog({ taak, onOpgeslagen, onSluit }: Props) {
+  const [titel, setTitel] = useState(taak?.titel ?? '')
+  const [omschrijving, setOmschrijving] = useState(taak?.omschrijving ?? '')
   const [bezig, setBezig] = useState(false)
   const [fout, setFout] = useState<string | null>(null)
   const dialoog = useRef<HTMLDivElement>(null)
   const titelVeld = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
+    // Zet de focus bij het sluiten terug op wat de popup opende, als dat er nog is.
+    const opener = document.activeElement
     titelVeld.current?.focus()
+    return () => {
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus()
+    }
   }, [])
 
   function toets(e: KeyboardEvent) {
@@ -45,17 +53,18 @@ export function NieuweTaakDialoog({ onAangemaakt, onSluit }: Props) {
   async function verstuur(e: FormEvent) {
     e.preventDefault()
     if (titel.trim() === '') {
-      setFout('Vul een titel in.')
+      setFout('Enter a title.')
       return
     }
     setBezig(true)
     setFout(null)
     try {
-      await maakTaak(titel, omschrijving)
-      onAangemaakt()
+      if (taak) await wijzigTaak(taak.id, titel, omschrijving)
+      else await maakTaak(titel, omschrijving)
+      onOpgeslagen()
       onSluit()
     } catch (err) {
-      setFout(err instanceof Error ? err.message : 'Toevoegen mislukt.')
+      setFout(err instanceof Error ? err.message : 'Saving failed.')
       setBezig(false)
     }
   }
@@ -67,12 +76,12 @@ export function NieuweTaakDialoog({ onAangemaakt, onSluit }: Props) {
         className="popup"
         role="dialog"
         aria-modal="true"
-        aria-labelledby="nieuwe-taak-kop"
+        aria-labelledby="taak-dialoog-kop"
       >
-        <h2 id="nieuwe-taak-kop">Nieuwe taak</h2>
+        <h2 id="taak-dialoog-kop">{taak ? 'Edit task' : 'New task'}</h2>
         <form className="formulier" onSubmit={verstuur} noValidate>
           <label>
-            Titel
+            Title
             <input
               ref={titelVeld}
               value={titel}
@@ -82,7 +91,7 @@ export function NieuweTaakDialoog({ onAangemaakt, onSluit }: Props) {
             />
           </label>
           <label>
-            Omschrijving
+            Description
             <textarea
               value={omschrijving}
               onChange={(e) => setOmschrijving(e.target.value)}
@@ -97,10 +106,10 @@ export function NieuweTaakDialoog({ onAangemaakt, onSluit }: Props) {
           )}
           <div className="popup-knoppen">
             <button type="submit" disabled={bezig}>
-              {bezig ? 'Toevoegen…' : 'Taak toevoegen'}
+              {bezig ? 'Saving…' : taak ? 'Save' : 'Add task'}
             </button>
             <button type="button" onClick={onSluit}>
-              Annuleren
+              Cancel
             </button>
           </div>
         </form>

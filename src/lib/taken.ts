@@ -28,35 +28,35 @@ export function isStatus(waarde: unknown): waarde is Status {
 
 export function leesStatus(waarde: unknown): Uitkomst<Status> {
   if (isStatus(waarde)) return goed(waarde)
-  return fout(`Ongeldige status. Kies uit: ${STATUSSEN.join(', ')}.`)
+  return fout(`Invalid status. Choose one of: ${STATUSSEN.join(', ')}.`)
 }
 
 export function leesTitel(waarde: unknown): Uitkomst<string> {
-  if (typeof waarde !== 'string') return fout('De titel is verplicht.')
+  if (typeof waarde !== 'string') return fout('The title is required.')
   const titel = waarde.trim()
-  if (titel === '') return fout('De titel mag niet leeg zijn.')
-  if (titel.length > MAX_TITEL) return fout(`De titel mag maximaal ${MAX_TITEL} tekens hebben.`)
+  if (titel === '') return fout('The title cannot be empty.')
+  if (titel.length > MAX_TITEL) return fout(`The title can have at most ${MAX_TITEL} characters.`)
   return goed(titel)
 }
 
 export function leesOmschrijving(waarde: unknown): Uitkomst<string> {
-  if (typeof waarde !== 'string') return fout('De omschrijving moet tekst zijn.')
+  if (typeof waarde !== 'string') return fout('The description must be text.')
   if (waarde.length > MAX_OMSCHRIJVING) {
-    return fout(`De omschrijving mag maximaal ${MAX_OMSCHRIJVING} tekens hebben.`)
+    return fout(`The description can have at most ${MAX_OMSCHRIJVING} characters.`)
   }
   return goed(waarde)
 }
 
 export function leesPositie(waarde: unknown): Uitkomst<number> {
   if (typeof waarde !== 'number' || !Number.isInteger(waarde) || waarde < 0) {
-    return fout('De positie moet een geheel getal van 0 of hoger zijn.')
+    return fout('The position must be a whole number of 0 or higher.')
   }
   return goed(waarde)
 }
 
 function alsObject(body: unknown): Uitkomst<Record<string, unknown>> {
   if (typeof body !== 'object' || body === null || Array.isArray(body)) {
-    return fout('Stuur een JSON-object.')
+    return fout('Send a JSON object.')
   }
   return goed(body as Record<string, unknown>)
 }
@@ -92,7 +92,7 @@ export interface TaakWijziging {
 export function leesWijziging(body: unknown): Uitkomst<TaakWijziging> {
   const o = alsObject(body)
   if (!o.ok) return o
-  if ('status' in o.waarde) return fout('Wijzig de status via /api/taken/:id/status.')
+  if ('status' in o.waarde) return fout('Change the status via /api/taken/:id/status.')
   const wijziging: TaakWijziging = {}
   if (o.waarde.titel !== undefined) {
     const titel = leesTitel(o.waarde.titel)
@@ -109,7 +109,7 @@ export function leesWijziging(body: unknown): Uitkomst<TaakWijziging> {
     if (!positie.ok) return positie
     wijziging.positie = positie.waarde
   }
-  if (Object.keys(wijziging).length === 0) return fout('Er is niets om te wijzigen.')
+  if (Object.keys(wijziging).length === 0) return fout('There is nothing to change.')
   return goed(wijziging)
 }
 

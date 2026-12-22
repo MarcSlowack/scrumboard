@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useRef, useState, type DragEvent, type KeyboardEvent } from 'react'
+import {
+  Fragment,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type DragEvent,
+  type KeyboardEvent,
+} from 'react'
 import { haalAlleTaken, zetStatus } from '../lib/api'
 import {
   BORD_STATUSSEN,
@@ -12,6 +20,8 @@ import {
   type Kolommen,
 } from '../lib/bord'
 import type { SleepProps } from '../lib/paginas'
+import type { Taak } from '../lib/taken'
+import { TaakDialoog } from './TaakDialoog'
 
 type Stand = { soort: 'laden' } | { soort: 'fout'; melding: string } | { soort: 'klaar' }
 
@@ -24,8 +34,13 @@ interface Gepakt {
 
 const foutTekst = (e: unknown, standaard: string) => (e instanceof Error ? e.message : standaard)
 
-const UITLEG =
-  'Spatie pakt een taak op. Pijltjestoetsen verplaatsen, spatie laat los, Escape annuleert.'
+const UITLEG = 'Space picks up a task. Arrow keys move it, space drops it, Escape cancels.'
+
+/** Een plek in een kolom waar de taak terechtkomt als je loslaat. */
+interface Plek {
+  status: BordStatus
+  index: number
+}
 
 export function Board({ onSleep, onToetsTab, onNaarTab, ververs = 0 }: SleepProps) {
   const [stand, setStand] = useState<Stand>({ soort: 'laden' })
@@ -36,6 +51,8 @@ export function Board({ onSleep, onToetsTab, onNaarTab, ververs = 0 }: SleepProp
   const [gepakt, setGepakt] = useState<Gepakt | null>(null)
   const [melding, setMelding] = useState('')
   const [poging, setPoging] = useState(0)
+  const [boven, setBoven] = useState<Plek | null>(null)
+  const [bewerk, setBewerk] = useState<Taak | null>(null)
   const bordRef = useRef<HTMLDivElement>(null)
   const fokusId = useRef<number | null>(null)
 
@@ -48,7 +65,7 @@ export function Board({ onSleep, onToetsTab, onNaarTab, ververs = 0 }: SleepProp
         setStand({ soort: 'klaar' })
       })
       .catch((e: unknown) => {
-        if (actief) setStand({ soort: 'fout', melding: foutTekst(e, 'Laden mislukt.') })
+        if (actief) setStand({ soort: 'fout', melding: foutTekst(e, 'Loading failed.') })
       })
     return () => {
       actief = false
@@ -78,7 +95,7 @@ export function Board({ onSleep, onToetsTab, onNaarTab, ververs = 0 }: SleepProp
     try {
       for (const w of lijst) await zetStatus(w.id, w.status, w.positie)
     } catch (e) {
-      setActieFout(foutTekst(e, 'Opslaan mislukt.'))
+      setActieFout(foutTekst(e, 'Saving failed.'))
       opnieuw()
     } finally {
       setBezig(false)
@@ -91,6 +108,11 @@ export function Board({ onSleep, onToetsTab, onNaarTab, ververs = 0 }: SleepProp
   }
 
   function beginSleep(e: DragEvent, id: number, status: BordStatus) {
+    // Een sleep die op een knop begint, is geen sleepactie.
+    if (e.target instanceof Element && e.target.closest('button')) {
+      e.preventDefault()
+      return
+    }
     setSleepId(id)
     onSleep?.({ id, van: status })
     const dt: DataTransfer | undefined = e.dataTransfer
@@ -102,15 +124,44 @@ export function Board({ onSleep, onToetsTab, onNaarTab, ververs = 0 }: SleepProp
 
   function eindSleep() {
     setSleepId(null)
+    setBoven(null)
     onSleep?.(null)
   }
 
-  function laatLosOp(e: DragEvent, naar: BordStatus, index: number) {
+  /** Boven de helft van een kaart komt de taak ervoor, eronder erna. Boven lege ruimte komt hij onderaan. */
+  function bepaalPlek(e: DragEvent, status: BordStatus): Plek {
+    const kaart = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-taak]') : null
+    if (!kaart) {
+      // Boven de plek zelf blijft de plek staan.
+      if (e.target instanceof Element && e.target.closest('.plek') && boven?.status === status) {
+        return boven
+      }
+      return { status, index: kolommen[status].length }
+    }
+    const index = kolommen[status].findIndex((t) => t.id === Number(kaart.dataset.taak))
+    const vak = kaart.getBoundingClientRect()
+    const onderHelft = e.clientY > vak.top + vak.height / 2
+    return { status, index: index + (onderHelft ? 1 : 0) }
+  }
+
+  function sleepOver(e: DragEvent, status: BordStatus) {
+    if (sleepId === null) return
     e.preventDefault()
-    e.stopPropagation()
+    const plek = bepaalPlek(e, status)
+    if (boven?.status !== plek.status || boven.index !== plek.index) setBoven(plek)
+  }
+
+  function laatLosOp(e: DragEvent, status: BordStatus) {
+    e.preventDefault()
     const id = sleepId
+    const plek = boven?.status === status ? boven : bepaalPlek(e, status)
     eindSleep()
-    if (id !== null) zet(id, naar, index)
+    if (id === null) return
+    // De index telt de sleepte taak zelf mee. Verwijder die eerst, dan schuift alles erna een op.
+    const huidig = vind(kolommen, id)
+    const index =
+      huidig?.status === status && huidig.index < plek.index ? plek.index - 1 : plek.index
+    zet(id, status, index)
   }
 
   function stopToetsenbord(tekst: string) {
@@ -129,14 +180,16 @@ export function Board({ onSleep, onToetsTab, onNaarTab, ververs = 0 }: SleepProp
     onToetsTab?.(false)
     onSleep?.({ id: g.id, van: naar })
     const plek = vind(nieuw, g.id)
-    setMelding(`${STATUS_NAMEN[naar]}, plek ${(plek?.index ?? 0) + 1} van ${nieuw[naar].length}.`)
+    setMelding(
+      `${STATUS_NAMEN[naar]}, position ${(plek?.index ?? 0) + 1} of ${nieuw[naar].length}.`,
+    )
   }
 
   function kiesTab(g: Gepakt, tab: string) {
     fokusId.current = g.id
     setGepakt({ ...g, opTab: true })
     onToetsTab?.(true)
-    setMelding(`Tab ${tab} gekozen. Spatie laat los.`)
+    setMelding(`${tab} tab chosen. Space drops.`)
   }
 
   function toets(e: KeyboardEvent, id: number) {
@@ -153,7 +206,7 @@ export function Board({ onSleep, onToetsTab, onNaarTab, ververs = 0 }: SleepProp
       fokusId.current = id
       setGepakt({ id, origineel: kolommen, opTab: false })
       onSleep?.({ id, van: status })
-      setMelding(`Taak opgepakt. ${UITLEG}`)
+      setMelding(`Task picked up. ${UITLEG}`)
       return
     }
 
@@ -166,15 +219,15 @@ export function Board({ onSleep, onToetsTab, onNaarTab, ververs = 0 }: SleepProp
       e.preventDefault()
       fokusId.current = id
       setKolommen(g.origineel)
-      stopToetsenbord('Verplaatsen geannuleerd.')
+      stopToetsenbord('Move cancelled.')
     } else if (e.key === ' ' || e.key === 'Enter') {
       e.preventDefault()
       if (g.opTab) {
         const van = status
-        stopToetsenbord('Taak verplaatst.')
+        stopToetsenbord('Task moved.')
         onNaarTab?.(id, van)
       } else {
-        stopToetsenbord(`Taak opgeslagen in ${STATUS_NAMEN[status]}.`)
+        stopToetsenbord(`Task saved in ${STATUS_NAMEN[status]}.`)
         void bewaar(g.origineel, kolommen)
       }
     } else if (e.key.startsWith('Arrow')) {
@@ -204,8 +257,8 @@ export function Board({ onSleep, onToetsTab, onNaarTab, ververs = 0 }: SleepProp
         Board
       </h2>
       <p id="bord-uitleg" className="alleen-schermlezer">
-        {UITLEG} Vanuit To Do ga je met pijl naar links naar de tab Backlog, vanuit Done met pijl
-        naar rechts naar de tab Archive.
+        {UITLEG} From To Do, arrow left goes to the Backlog tab. From Done, arrow right goes to the
+        Archive tab.
       </p>
       <p aria-live="polite" className="alleen-schermlezer">
         {melding}
@@ -215,17 +268,23 @@ export function Board({ onSleep, onToetsTab, onNaarTab, ververs = 0 }: SleepProp
           {actieFout}
         </p>
       )}
-      {stand.soort === 'laden' && <p role="status">Taken laden…</p>}
+      {stand.soort === 'laden' && <p role="status">Loading tasks…</p>}
       {stand.soort === 'fout' && (
         <div role="alert" className="melding melding-fout">
           <p>{stand.melding}</p>
           <button type="button" onClick={opnieuw}>
-            Opnieuw proberen
+            Try again
           </button>
         </div>
       )}
       {stand.soort === 'klaar' && (
-        <div className="bord" ref={bordRef}>
+        <div
+          className={sleepId !== null || gepakt ? 'bord sleept' : 'bord'}
+          ref={bordRef}
+          onDragLeave={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setBoven(null)
+          }}
+        >
           {BORD_STATUSSEN.map((status) => {
             const taken = kolommen[status]
             const kopId = `kolom-${status}`
@@ -234,39 +293,71 @@ export function Board({ onSleep, onToetsTab, onNaarTab, ververs = 0 }: SleepProp
                 key={status}
                 className={`kolom kolom-${status}`}
                 aria-labelledby={kopId}
-                onDragOver={(e) => sleepId !== null && e.preventDefault()}
-                onDrop={(e) => laatLosOp(e, status, taken.length)}
+                onDragOver={(e) => sleepOver(e, status)}
+                onDrop={(e) => laatLosOp(e, status)}
               >
                 <h3 id={kopId}>
                   {STATUS_NAMEN[status]} <span className="aantal">({taken.length})</span>
                 </h3>
-                {taken.length === 0 && <p className="leeg">{LEEG_TEKSTEN[status]}</p>}
+                {taken.length === 0 && boven?.status !== status && (
+                  <p className="leeg">{LEEG_TEKSTEN[status]}</p>
+                )}
                 <ul className="taken">
-                  {taken.map((taak, index) => (
-                    <li
-                      key={taak.id}
-                      data-taak={taak.id}
-                      className={
-                        sleepId === taak.id || gepakt?.id === taak.id ? 'taak slepen' : 'taak'
-                      }
-                      draggable={!bezig}
-                      tabIndex={0}
-                      aria-describedby="bord-uitleg"
-                      onDragStart={(e) => beginSleep(e, taak.id, status)}
-                      onDragEnd={eindSleep}
-                      onDragOver={(e) => sleepId !== null && e.preventDefault()}
-                      onDrop={(e) => laatLosOp(e, status, index)}
-                      onKeyDown={(e) => toets(e, taak.id)}
-                    >
-                      <h4>{taak.titel}</h4>
-                      {taak.omschrijving !== '' && <p>{taak.omschrijving}</p>}
-                    </li>
-                  ))}
+                  {[...taken, null].map((taak, index) => {
+                    const plek = boven?.status === status && boven.index === index
+                    const slot = plek && (
+                      <li key="plek" className="plek" aria-hidden="true">
+                        Drop here
+                      </li>
+                    )
+                    if (!taak) return slot
+                    return (
+                      <Fragment key={taak.id}>
+                        {slot}
+                        <li
+                          data-taak={taak.id}
+                          className={
+                            sleepId === taak.id
+                              ? 'taak slepen'
+                              : gepakt?.id === taak.id
+                                ? 'taak slepen gepakt'
+                                : 'taak'
+                          }
+                          draggable={!bezig}
+                          tabIndex={0}
+                          aria-describedby="bord-uitleg"
+                          onDragStart={(e) => beginSleep(e, taak.id, status)}
+                          onDragEnd={eindSleep}
+                          onClick={(e) => {
+                            // Knoppen op de kaart doen hun eigen werk.
+                            if (e.target instanceof Element && e.target.closest('button')) return
+                            setBewerk(taak)
+                          }}
+                          onKeyDown={(e) => toets(e, taak.id)}
+                        >
+                          <h4>{taak.titel}</h4>
+                          {taak.omschrijving !== '' && <p>{taak.omschrijving}</p>}
+                          <button
+                            type="button"
+                            className="bewerk"
+                            draggable={false}
+                            aria-label={`Edit task: ${taak.titel}`}
+                            onClick={() => setBewerk(taak)}
+                          >
+                            Edit
+                          </button>
+                        </li>
+                      </Fragment>
+                    )
+                  })}
                 </ul>
               </section>
             )
           })}
         </div>
+      )}
+      {bewerk && (
+        <TaakDialoog taak={bewerk} onOpgeslagen={opnieuw} onSluit={() => setBewerk(null)} />
       )}
     </section>
   )

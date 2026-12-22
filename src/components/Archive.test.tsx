@@ -9,14 +9,14 @@ afterEach(() => {
 })
 
 describe('Archive', () => {
-  it('toont gearchiveerde taken met knoppen om te bewerken en te verwijderen', async () => {
+  it('toont gearchiveerde taken met een vuilbakje en zonder editknop', async () => {
     const fetchMock = stubFetch(() =>
       Response.json([maakTaak({ id: 1, status: 'archive', omschrijving: 'Klaar' })]),
     )
     render(<Archive />)
     expect(await screen.findByText('Taak 1')).toBeInTheDocument()
     expect(screen.getByText('Klaar')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Edit task: Taak 1' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Edit/ })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Delete task: Taak 1' })).toBeInTheDocument()
     expect(fetchMock).toHaveBeenCalledWith('/api/taken?status=archive', undefined)
   })
@@ -38,7 +38,7 @@ describe('Archive', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('The server is not reachable.')
   })
 
-  it('verwijdert een taak na bevestiging', async () => {
+  it('verwijdert een taak meteen, zonder bevestiging', async () => {
     let taken = [maakTaak({ id: 1, status: 'archive', titel: 'Oud werk' })]
     const fetchMock = stubFetch((_url, init) => {
       if (init?.method === 'DELETE') {
@@ -47,26 +47,37 @@ describe('Archive', () => {
       }
       return Response.json(taken)
     })
-    const confirmMock = vi.fn(() => true)
+    const confirmMock = vi.fn(() => false)
     vi.stubGlobal('confirm', confirmMock)
     const user = userEvent.setup()
     render(<Archive />)
     await user.click(await screen.findByRole('button', { name: 'Delete task: Oud werk' }))
-    expect(confirmMock).toHaveBeenCalledWith(expect.stringContaining('Oud werk'))
+    expect(confirmMock).not.toHaveBeenCalled()
     expect(await screen.findByText(/^The archive is empty\./)).toBeInTheDocument()
     expect(fetchMock.mock.calls.find(([, i]) => i?.method === 'DELETE')?.[0]).toBe('/api/taken/1')
   })
 
-  it('verwijdert niets als de bevestiging wordt geweigerd', async () => {
-    const fetchMock = stubFetch(() => Response.json([maakTaak({ id: 1, status: 'archive' })]))
-    vi.stubGlobal(
-      'confirm',
-      vi.fn(() => false),
+  it('houdt de taak en toont een fout als verwijderen mislukt', async () => {
+    stubFetch((_url, init) =>
+      init?.method === 'DELETE'
+        ? Response.json({ fout: 'The database is not reachable.' }, { status: 503 })
+        : Response.json([maakTaak({ id: 1, status: 'archive' })]),
     )
     const user = userEvent.setup()
     render(<Archive />)
     await user.click(await screen.findByRole('button', { name: 'Delete task: Taak 1' }))
-    expect(fetchMock.mock.calls.some(([, i]) => i?.method === 'DELETE')).toBe(false)
+    expect(await screen.findByRole('alert')).toHaveTextContent('The database is not reachable.')
+    expect(screen.getByText('Taak 1')).toBeInTheDocument()
+  })
+
+  it('opent de popup met het toetsenbord', async () => {
+    stubFetch(() => Response.json([maakTaak({ id: 1, status: 'archive' })]))
+    const user = userEvent.setup()
+    render(<Archive />)
+    const kaart = (await screen.findByText('Taak 1')).closest('li')!
+    kaart.focus()
+    await user.keyboard('{Enter}')
+    expect(screen.getByRole('dialog', { name: 'Edit task' })).toBeInTheDocument()
   })
 
   it('bewerkt een taak via de popup zonder status of positie te sturen', async () => {
@@ -92,10 +103,6 @@ describe('Archive', () => {
 
   it('opent de popup niet bij een klik op het vuilbakje', async () => {
     stubFetch(() => Response.json([maakTaak({ id: 1, status: 'archive' })]))
-    vi.stubGlobal(
-      'confirm',
-      vi.fn(() => false),
-    )
     const user = userEvent.setup()
     render(<Archive />)
     await user.click(await screen.findByRole('button', { name: 'Delete task: Taak 1' }))

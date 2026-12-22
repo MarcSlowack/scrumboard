@@ -200,7 +200,14 @@ export function Board({ onSleep, onToetsTab, onNaarTab, ververs = 0 }: SleepProp
     const kolomNr = BORD_STATUSSEN.indexOf(status)
 
     if (!gepakt || gepakt.id !== id) {
-      if (e.key !== ' ' && e.key !== 'Enter') return
+      if (e.key === 'Enter') {
+        // Enter opent de taak, spatie pakt hem op.
+        e.preventDefault()
+        const taak = kolommen[status][index]
+        if (taak) setBewerk(taak)
+        return
+      }
+      if (e.key !== ' ') return
       e.preventDefault()
       if (bezig) return
       fokusId.current = id
@@ -337,15 +344,6 @@ export function Board({ onSleep, onToetsTab, onNaarTab, ververs = 0 }: SleepProp
                         >
                           <h4>{taak.titel}</h4>
                           {taak.omschrijving !== '' && <p>{taak.omschrijving}</p>}
-                          <button
-                            type="button"
-                            className="bewerk"
-                            draggable={false}
-                            aria-label={`Edit task: ${taak.titel}`}
-                            onClick={() => setBewerk(taak)}
-                          >
-                            Edit
-                          </button>
                         </li>
                       </Fragment>
                     )

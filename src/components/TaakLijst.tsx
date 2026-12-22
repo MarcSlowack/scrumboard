@@ -11,7 +11,7 @@ interface Props {
   beeld?: Beeld
   onOpnieuw: () => void
   acties?: (taak: Taak) => ReactNode
-  /** Een klik op de taak of op Edit opent de taak om te bewerken. */
+  /** Een klik op de taak (of Enter) opent de taak om te bewerken. */
   onBewerk?: (taak: Taak) => void
   /** Extra eigenschappen per taak, bijvoorbeeld om te kunnen slepen. */
   taakProps?: (taak: Taak) => HTMLAttributes<HTMLLIElement> & { draggable?: boolean }
@@ -49,6 +49,19 @@ export function TaakLijst({ stand, leeg, beeld, onOpnieuw, acties, onBewerk, taa
             className={[extra?.className ?? 'taak', onBewerk && 'bewerkbaar']
               .filter(Boolean)
               .join(' ')}
+            tabIndex={extra?.tabIndex ?? (onBewerk ? 0 : undefined)}
+            onKeyDown={
+              extra?.onKeyDown ??
+              (onBewerk
+                ? (e) => {
+                    // Enter of spatie op de kaart zelf opent de taak.
+                    if (e.target !== e.currentTarget) return
+                    if (e.key !== 'Enter' && e.key !== ' ') return
+                    e.preventDefault()
+                    onBewerk(taak)
+                  }
+                : undefined)
+            }
             onClick={
               onBewerk
                 ? (e) => {
@@ -61,17 +74,6 @@ export function TaakLijst({ stand, leeg, beeld, onOpnieuw, acties, onBewerk, taa
           >
             <h3>{taak.titel}</h3>
             {taak.omschrijving !== '' && <p>{taak.omschrijving}</p>}
-            {onBewerk && (
-              <button
-                type="button"
-                className="bewerk"
-                draggable={false}
-                aria-label={`Edit task: ${taak.titel}`}
-                onClick={() => onBewerk(taak)}
-              >
-                Edit
-              </button>
-            )}
             {acties?.(taak)}
           </li>
         )

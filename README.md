@@ -31,4 +31,43 @@ npm run check
 3. De pull request draait CI (`npm run check`), krijgt een AI-review en een testlink van Cloudflare.
 4. Marc reviewt en merget. Cloudflare draait de migraties en zet `main` live.
 
+## Afscherming met Cloudflare Access
+
+Alleen ingelogde bezoekers komen erin. Er is geen eigen wachtwoord of loginscherm: Cloudflare Access
+doet het inloggen, de Worker controleert daarna nog een keer (tweede slot).
+
+### Instellen in Cloudflare
+
+1. Zet Access aan voor de Worker `scrumboard` (Workers & Pages, de Worker, tabblad Settings, onder
+   Domains & Routes Cloudflare Access inschakelen). Doe dat voor productie en voor de testlinks
+   (preview URLs).
+2. Maak een policy met actie Allow en alleen jouw e-mailadres. Zet het adres in Cloudflare, nooit in
+   de code.
+3. Er zijn geen secrets of variabelen in de code nodig.
+
+### Hoe de app controleert
+
+- `worker/access.ts` eist `ctx.access`, dat Cloudflare alleen zet als Access het verzoek goedkeurde.
+  `worker/index.ts` doet die controle voor elke route onder `/api/*`, ook voor onbekende routes.
+  Nieuwe routes zijn dus automatisch beschermd.
+- Zonder geldige login (of als Access per ongeluk uit staat) geeft de API `401` en geen gegevens.
+- Beperking van Cloudflare: bij static assets krijgt de Worker geen `ctx.access`. Daarom staat `/api/*`
+  in `run_worker_first` in `wrangler.jsonc`, en worden de pagina's en bestanden zelf door Access aan de
+  rand beschermd. Haal `/api/*` nooit uit `run_worker_first`.
+- Verloopt je sessie, dan meldt de app in het Engels dat je de pagina moet herladen om opnieuw in te
+  loggen. De knop "Log out" gaat naar `/cdn-cgi/access/logout`.
+- Lokaal (`npm run cf:dev`) bootst het blok `access.dev` in `wrangler.jsonc` een testgebruiker na
+  (`test@example.invalid`). Dat blok geldt alleen in `wrangler dev`, nooit in productie. Haal je het
+  weg, dan test je het gedrag zonder login: alles onder `/api/` geeft `401`.
+
+### Afscherming controleren
+
+1. Open de productie-URL in een privévenster: je moet het inlogscherm van Access zien.
+2. Probeer zonder login: `curl -i https://<jouw-worker>/api/taken`. Verwacht een omleiding naar het
+   inlogscherm (Access staat aan) en nooit taken.
+3. Log in en controleer dat bord, backlog en archief werken. Klik op "Log out": je komt weer bij het
+   inlogscherm.
+4. Controleer hetzelfde op een testlink van een pull request.
+5. Tweede slot testen: zet Access tijdelijk uit voor een testlink. `/api/...` moet dan `401` geven.
+
 Regels voor agents staan in [CLAUDE.md](CLAUDE.md).

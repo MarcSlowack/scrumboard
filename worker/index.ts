@@ -1,3 +1,4 @@
+import { controleerAccess } from './access.ts'
 import { taken } from './taken.ts'
 
 // Cloudflare Worker: serveert de app en de API. De database (D1) zit op env.DB.
@@ -23,8 +24,13 @@ export async function gezondheid(env: Env): Promise<Response> {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const { pathname } = new URL(request.url)
+    if (pathname.startsWith('/api/')) {
+      // Eén centrale plek: elke API-route, ook een nieuwe of onbekende, valt hieronder.
+      const geweigerd = controleerAccess(ctx)
+      if (geweigerd) return geweigerd
+    }
     if (pathname === '/api/gezondheid') {
       if (request.method !== 'GET') return fout(405, 'Only GET is allowed.')
       return gezondheid(env)

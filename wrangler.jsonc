@@ -14,6 +14,14 @@
     "binding": "ASSETS",
     "run_worker_first": ["/api/*"],
   },
+  // Alleen voor `wrangler dev`: een testgebruiker die Access nabootst. In productie en op testlinks
+  // geldt dit blok niet; daar komt `ctx.access` alleen van Cloudflare Access zelf (worker/access.ts).
+  "access": {
+    "dev": {
+      "aud": "scrumboard-lokaal",
+      "identity": { "email": "test@example.invalid" },
+    },
+  },
   // De echte database. Migraties staan in migrations/ en draaien bij elke deploy.
   "d1_databases": [
     {

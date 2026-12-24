@@ -22,6 +22,15 @@ describe('App', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Beaver@Work')
   })
 
+  it('toont een knop Log out die naar Access wijst', () => {
+    stubApi(Response.json({ ok: true }))
+    render(<App />)
+    expect(screen.getByRole('link', { name: 'Log out' })).toHaveAttribute(
+      'href',
+      '/cdn-cgi/access/logout',
+    )
+  })
+
   it('shows no database message', async () => {
     stubApi(Response.json({ ok: true }))
     render(<App />)

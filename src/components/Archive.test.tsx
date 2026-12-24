@@ -18,7 +18,7 @@ describe('Archive', () => {
     expect(screen.getByText('Klaar')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^Edit/ })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Delete task: Taak 1' })).toBeInTheDocument()
-    expect(fetchMock).toHaveBeenCalledWith('/api/taken?status=archive', undefined)
+    expect(fetchMock).toHaveBeenCalledWith('/api/taken?status=archive', { redirect: 'manual' })
   })
 
   it('meldt dat het archief leeg is', async () => {

@@ -54,6 +54,10 @@ export default function App() {
           <div>
             <p className="kicker">Scrumboard</p>
             <h1>Beaver@Work</h1>
+            {/* Access zelf meldt je af en stuurt je terug naar het inlogscherm. */}
+            <a className="uitloggen" href="/cdn-cgi/access/logout">
+              Log out
+            </a>
           </div>
           <Illustratie beeld={BEVER_BORD} className="kop-beeld" />
         </div>

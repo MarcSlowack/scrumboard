@@ -14,13 +14,25 @@ async function leesFout(res: Response): Promise<string> {
   return 'Something went wrong. Please try again.'
 }
 
-async function verstuur<T>(url: string, init?: RequestInit): Promise<T> {
+export const SESSIE_VERLOPEN = 'Your session has expired. Reload the page to log in again.'
+
+/**
+ * Stuurt een verzoek en herkent een verlopen Access-sessie: de Worker geeft 401, of Access stuurt
+ * door naar het inlogscherm (bij `redirect: 'manual'` een 'opaqueredirect').
+ */
+async function haal(url: string, init?: RequestInit): Promise<Response> {
   let res: Response
   try {
-    res = await fetch(url, init)
+    res = await fetch(url, { ...init, redirect: 'manual' })
   } catch {
     throw new Error('The server is not reachable. Check your connection.')
   }
+  if (res.status === 401 || res.type === 'opaqueredirect') throw new Error(SESSIE_VERLOPEN)
+  return res
+}
+
+async function verstuur<T>(url: string, init?: RequestInit): Promise<T> {
+  const res = await haal(url, init)
   if (!res.ok) throw new Error(await leesFout(res))
   return (await res.json()) as T
 }
@@ -58,11 +70,6 @@ export function zetStatus(id: number, status: Status, positie?: number): Promise
 }
 
 export async function verwijderTaak(id: number): Promise<void> {
-  let res: Response
-  try {
-    res = await fetch(`/api/taken/${id}`, { method: 'DELETE' })
-  } catch {
-    throw new Error('The server is not reachable. Check your connection.')
-  }
+  const res = await haal(`/api/taken/${id}`, { method: 'DELETE' })
   if (!res.ok) throw new Error(await leesFout(res))
 }

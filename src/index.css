@@ -262,6 +262,13 @@ button:disabled {
   white-space: pre-wrap;
 }
 
+.uitloggen {
+  display: inline-block;
+  margin-top: 0.5rem;
+  color: inherit;
+  font-size: 0.9rem;
+}
+
 .melding-fout {
   color: var(--fout);
 }

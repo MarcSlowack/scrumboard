@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import worker, { type Env } from './index'
 import type { Taak } from '../src/lib/taken'
 import { maakTestDb } from './test-db'
+import { metLogin } from './test-ctx'
 
 let env: Env
 
@@ -19,6 +20,7 @@ function vraag(pad: string, method = 'GET', body?: unknown) {
   return worker.fetch(
     new Request(`https://app.test${pad}`, init) as Parameters<typeof worker.fetch>[0],
     env,
+    metLogin,
   )
 }
 

@@ -24,7 +24,7 @@ describe('Backlog', () => {
     const fetchMock = stubFetch(() => Response.json([]))
     render(<Backlog />)
     expect(await screen.findByText(/^The backlog is empty\./)).toBeInTheDocument()
-    expect(fetchMock).toHaveBeenCalledWith('/api/taken?status=backlog', undefined)
+    expect(fetchMock).toHaveBeenCalledWith('/api/taken?status=backlog', { redirect: 'manual' })
   })
 
   it('toont de laadstatus', () => {

@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import worker, { type Env } from './index'
+import { metLogin } from './test-ctx'
 
 function maakEnv(first: () => Promise<unknown>): Env {
   return {
@@ -11,7 +12,7 @@ function maakEnv(first: () => Promise<unknown>): Env {
 
 const goed = () => maakEnv(async () => ({ ok: 1 }))
 const vraag = (pad: string, method = 'GET') =>
-  worker.fetch(new Request(`https://app.test${pad}`, { method }), goed())
+  worker.fetch(new Request(`https://app.test${pad}`, { method }), goed(), metLogin)
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -34,7 +35,7 @@ describe('worker', () => {
     const env = maakEnv(async () => {
       throw new Error('geen verbinding')
     })
-    const res = await worker.fetch(new Request('https://app.test/api/gezondheid'), env)
+    const res = await worker.fetch(new Request('https://app.test/api/gezondheid'), env, metLogin)
     expect(res.status).toBe(503)
   })
 

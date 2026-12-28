@@ -1,11 +1,12 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import worker, { type Env } from './index'
-import { metLogin } from './test-ctx'
+import { accessEnv, metLogin } from './test-ctx'
 
 function maakEnv(first: () => Promise<unknown>): Env {
   return {
     ASSETS: { fetch: vi.fn(async () => new Response('app')) } as unknown as Fetcher,
+    ...accessEnv,
     DB: { prepare: vi.fn(() => ({ first: vi.fn(first) })) } as unknown as D1Database,
   }
 }

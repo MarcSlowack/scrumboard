@@ -14,11 +14,18 @@
     "binding": "ASSETS",
     "run_worker_first": ["/api/*"],
   },
+  // Hiermee controleert worker/access.ts het token van Cloudflare Access. Dit zijn geen geheimen.
+  // De AUD-tag verandert als je de Access-applicatie verwijdert en opnieuw maakt. Pas hem dan hier aan,
+  // ook onder `previews`.
+  "vars": {
+    "ACCESS_TEAM_DOMAIN": "https://flat-rice-f1ae.cloudflareaccess.com",
+    "ACCESS_AUD": "cf681093fdb4d70bd7f1bae743856c37ecf5eb6b929d168c038d13bc3783b9e1",
+  },
   // Alleen voor `wrangler dev`: een testgebruiker die Access nabootst. In productie en op testlinks
-  // geldt dit blok niet; daar komt `ctx.access` alleen van Cloudflare Access zelf (worker/access.ts).
+  // geldt dit blok niet; daar telt het token van Access (worker/access.ts). `aud` is gelijk aan ACCESS_AUD.
   "access": {
     "dev": {
-      "aud": "scrumboard-lokaal",
+      "aud": "cf681093fdb4d70bd7f1bae743856c37ecf5eb6b929d168c038d13bc3783b9e1",
       "identity": { "email": "test@example.invalid" },
     },
   },
@@ -34,6 +41,10 @@
   // Testlinks per pull request gebruiken een aparte database, zodat een test nooit echte taken raakt.
   // Houd deze gelijk aan wrangler.preview-migrations.jsonc.
   "previews": {
+    "vars": {
+      "ACCESS_TEAM_DOMAIN": "https://flat-rice-f1ae.cloudflareaccess.com",
+      "ACCESS_AUD": "cf681093fdb4d70bd7f1bae743856c37ecf5eb6b929d168c038d13bc3783b9e1",
+    },
     "d1_databases": [
       {
         "binding": "DB",

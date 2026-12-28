@@ -1,8 +1,8 @@
-import { controleerAccess } from './access.ts'
+import { controleerAccess, type AccessEnv } from './access.ts'
 import { taken } from './taken.ts'
 
 // Cloudflare Worker: serveert de app en de API. De database (D1) zit op env.DB.
-export interface Env {
+export interface Env extends AccessEnv {
   ASSETS: Fetcher
   DB: D1Database
 }
@@ -28,7 +28,7 @@ export default {
     const { pathname } = new URL(request.url)
     if (pathname.startsWith('/api/')) {
       // Eén centrale plek: elke API-route, ook een nieuwe of onbekende, valt hieronder.
-      const geweigerd = controleerAccess(ctx)
+      const geweigerd = await controleerAccess(request, env, ctx)
       if (geweigerd) return geweigerd
     }
     if (pathname === '/api/gezondheid') {

@@ -43,17 +43,20 @@ doet het inloggen, de Worker controleert daarna nog een keer (tweede slot).
    (preview URLs).
 2. Maak een policy met actie Allow en alleen jouw e-mailadres. Zet het adres in Cloudflare, nooit in
    de code.
-3. Er zijn geen secrets of variabelen in de code nodig.
+3. Zet het teamdomein en de AUD-tag van de Access-applicatie in `wrangler.jsonc`, als
+   `ACCESS_TEAM_DOMAIN` en `ACCESS_AUD`, bovenaan en onder `previews`. Je vindt de AUD-tag in Zero
+   Trust, bij de applicatie onder Additional settings. Het zijn geen geheimen.
 
 ### Hoe de app controleert
 
-- `worker/access.ts` eist `ctx.access`, dat Cloudflare alleen zet als Access het verzoek goedkeurde.
+- Access stuurt bij elk goedgekeurd verzoek een ondertekend token mee (`Cf-Access-Jwt-Assertion`).
+  `worker/access.ts` controleert de handtekening, de uitgever, de AUD-tag en de vervaltijd.
   `worker/index.ts` doet die controle voor elke route onder `/api/*`, ook voor onbekende routes.
   Nieuwe routes zijn dus automatisch beschermd.
 - Zonder geldige login (of als Access per ongeluk uit staat) geeft de API `401` en geen gegevens.
-- Beperking van Cloudflare: bij static assets krijgt de Worker geen `ctx.access`. Daarom staat `/api/*`
-  in `run_worker_first` in `wrangler.jsonc`, en worden de pagina's en bestanden zelf door Access aan de
-  rand beschermd. Haal `/api/*` nooit uit `run_worker_first`.
+- Zijn de sleutels van Access niet op te halen, dan geeft de API `503` en geen gegevens.
+- Bouw niet op `ctx.access`: Cloudflare geeft het niet door aan een Worker met static assets. Lokaal
+  lijkt het wel te werken. Laat `/api/*` wel in `run_worker_first` staan. De pagina's en bestanden zelf worden door Access aan de rand beschermd.
 - Verloopt je sessie, dan meldt de app in het Engels dat je de pagina moet herladen om opnieuw in te
   loggen. De knop "Log out" gaat naar `/cdn-cgi/access/logout`.
 - Lokaal (`npm run cf:dev`) bootst het blok `access.dev` in `wrangler.jsonc` een testgebruiker na

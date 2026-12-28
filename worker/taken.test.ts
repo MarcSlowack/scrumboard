@@ -3,13 +3,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import worker, { type Env } from './index'
 import type { Taak } from '../src/lib/taken'
 import { maakTestDb } from './test-db'
-import { metLogin } from './test-ctx'
+import { accessEnv, metLogin } from './test-ctx'
 
 let env: Env
 
 beforeEach(() => {
   env = {
     ASSETS: { fetch: vi.fn(async () => new Response('app')) } as unknown as Fetcher,
+    ...accessEnv,
     DB: maakTestDb(),
   }
 })

@@ -20,6 +20,8 @@ Backlog en archive zijn lijsten, de andere vier vormen het bord.
 - `src/lib/`: pure functies. Hier horen tests bij.
 - `worker/index.ts`: de Worker. Serveert `dist/` en de API onder `/api/*`.
   `/api/gezondheid` controleert de verbinding met de database.
+- `worker/mcp.ts`: MCP-server op `/mcp` voor Claude, met alleen `list_tasks` en `add_task`. Gebruikt
+  dezelfde functies als de API (`worker/taken.ts`) en dezelfde logincontrole (`worker/access.ts`).
 - `migrations/`: D1-migraties, genummerd (`0002_taken.sql`, ...). Een migratie die al gedraaid
   heeft, pas je nooit meer aan: maak een nieuwe.
 - `wrangler.jsonc`: Worker, statische assets en de D1-database `scrumboard` (binding `DB`).

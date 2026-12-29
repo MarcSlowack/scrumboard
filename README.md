@@ -107,8 +107,7 @@ Start `claude`, typ `/mcp`, kies `scrumboard` en log in via de browser.
 Ga op claude.ai naar Customize, Connectors, en voeg een custom connector toe met het adres
 `https://<jouw-worker>/mcp`. Klik op Connect en log in. Daarna werkt hij ook op de gsm.
 
-Let op: in juni 2026 meldden gebruikers dat deze login in de Claude-app mislukte en in Claude Code
-wel werkte ([melding](https://github.com/anthropics/claude-ai-mcp/issues/410)). Probeer het daarom
-eerst op een testlink.
+## Technische documentatie
 
-Regels voor agents staan in [CLAUDE.md](CLAUDE.md).
+In het Engels: [de app](docs/scrumboard.md) en [de MCP-server](docs/mcp.md). Regels voor agents staan in
+[CLAUDE.md](CLAUDE.md).

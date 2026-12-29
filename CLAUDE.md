@@ -27,6 +27,8 @@ Backlog en archive zijn lijsten, de andere vier vormen het bord.
 - `wrangler.jsonc`: Worker, statische assets en de D1-database `scrumboard` (binding `DB`).
   Testlinks gebruiken de aparte database `scrumboard-preview`.
 - `wrangler.preview-migrations.jsonc`: alleen om migraties op `scrumboard-preview` te draaien.
+- `docs/scrumboard.md` en `docs/mcp.md`: technische documentatie (Engels). Werk ze bij als het gedrag
+  van de app, de API of `/mcp` verandert.
 
 ## Database
 

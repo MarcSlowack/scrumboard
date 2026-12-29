@@ -34,13 +34,18 @@ sequenceDiagram
   C->>A: POST /mcp with the token
   A->>W: Request with Cf-Access-Jwt-Assertion
   W->>W: Check the token (worker/access.ts)
-  W->>D: Read or add tasks
+  W->>W: Tool calls /api/taken inside the Worker
+  W->>D: The API reads or adds tasks
   W-->>C: Result
 ```
 
 Access handles the whole OAuth flow; the app has no OAuth server of its own. The login check in the
-Worker is the same one the API uses. The tools call `leesTaken` and `maakTaak` in `worker/taken.ts`, also
-shared with the API, so validation and ordering are identical.
+Worker is the same one the API uses.
+
+The tools use the API, just like the app: `list_tasks` sends `GET /api/taken` and `add_task` sends
+`POST /api/taken`. `worker/mcp.ts` has no access to the database. It only gets a function that passes a
+`Request` to the API routes in `worker/index.ts`. That call stays inside the Worker, so there is no extra
+network request and no second login. Validation, ordering and error messages all come from the API.
 
 Each request gets a new server instance and there are no sessions.
 
@@ -112,7 +117,8 @@ the message and correct itself. Problems with the request itself use an HTTP sta
 | `Content-Type` is not JSON          | HTTP 415                                                      |
 | Login check unavailable             | HTTP 503                                                      |
 
-Details of a database error go to the Worker logs, never to Claude.
+The tools pass on the message from the API (`fout`). Details of a database error go to the Worker logs,
+never to Claude.
 
 ## Connecting
 
@@ -162,10 +168,11 @@ The answer arrives as a single server-sent event: a line `event: message`, then 
 
 ## Adding or changing a tool
 
-1. Put shared logic in `worker/taken.ts` and validation in `src/lib/taken.ts`, not in the tool.
+1. Make sure the API has a route for it: logic in `worker/taken.ts`, validation in `src/lib/taken.ts`.
 2. Register the tool in `maakServer` in `worker/mcp.ts`, with an English name and description, and
    correct annotations such as `readOnlyHint` and `destructiveHint`.
-3. Pass the result through `antwoord`, so database details never reach Claude.
+3. Call the route with `vraagApi`, which also passes on errors from the API. Do not give the tool access
+   to the database.
 4. Add tests in `worker/mcp.test.ts`. One test checks the exact list of tools and must be updated.
 5. Update this page.
 

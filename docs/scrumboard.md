@@ -16,9 +16,9 @@ flowchart LR
   A -->|pages and files| S[Static assets, dist/]
   A -->|/api/* and /mcp| W[Worker, worker/index.ts]
   W --> L[Login check, worker/access.ts]
-  L --> T[Tasks, worker/taken.ts]
+  L --> T[Tasks API, worker/taken.ts]
   L --> M[MCP server, worker/mcp.ts]
-  M --> T
+  M -->|/api/taken, inside the Worker| T
   T --> D[(D1 database)]
 ```
 
@@ -115,13 +115,13 @@ Behaviour that is not obvious from the table:
   frontend.
 - Unknown fields are ignored. Deleting is permanent.
 
-| Status code | When                                                                  |
-| ----------- | --------------------------------------------------------------------- |
-| 400         | Invalid JSON, invalid value or nothing to change                      |
-| 401         | No valid login                                                        |
-| 404         | Unknown route or task                                                 |
-| 405         | Method not allowed on this route                                      |
-| 503         | Login check unavailable, or database unreachable on `/api/gezondheid` |
+| Status code | When                                             |
+| ----------- | ------------------------------------------------ |
+| 400         | Invalid JSON, invalid value or nothing to change |
+| 401         | No valid login                                   |
+| 404         | Unknown route or task                            |
+| 405         | Method not allowed on this route                 |
+| 503         | Login check or database unavailable              |
 
 ## Frontend
 
@@ -216,8 +216,6 @@ For a schema change, add a new numbered file in `migrations/` and never edit one
   or after switching tabs.
 - A move on the Board is not one transaction. If the connection drops halfway, some positions can be
   saved and others not.
-- Database errors in `/api/taken` are not caught, so they do not give a JSON error. The app then shows
-  "Something went wrong. Please try again."
 
 ## Troubleshooting
 

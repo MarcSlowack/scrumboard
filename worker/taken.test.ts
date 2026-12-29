@@ -165,3 +165,21 @@ describe('DELETE /api/taken/:id', () => {
     expect(await res.json()).toEqual({ fout: 'Task not found.' })
   })
 })
+
+describe('databasefout', () => {
+  it.each([
+    ['GET', '/api/taken', undefined],
+    ['POST', '/api/taken', { titel: 'x' }],
+    ['PATCH', '/api/taken/1', { titel: 'x' }],
+    ['PATCH', '/api/taken/1/status', { status: 'done' }],
+    ['DELETE', '/api/taken/1', undefined],
+  ])('geeft 503 als JSON zonder details bij %s %s', async (method, pad, body) => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.spyOn(env.DB, 'prepare').mockImplementation(() => {
+      throw new Error('geheim detail')
+    })
+    const res = await vraag(pad, method, body)
+    expect(res.status).toBe(503)
+    expect(await res.json()).toEqual({ fout: 'The database is not reachable. Please try again.' })
+  })
+})

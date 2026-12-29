@@ -34,6 +34,9 @@ const routes: [string, string][] = [
   ['PATCH', '/api/taken/1/status'],
   ['DELETE', '/api/taken/1'],
   ['GET', '/api/bestaat-niet'],
+  ['GET', '/mcp'],
+  ['POST', '/mcp'],
+  ['DELETE', '/mcp'],
 ]
 
 describe.each(routes)('%s %s', (method, pad) => {

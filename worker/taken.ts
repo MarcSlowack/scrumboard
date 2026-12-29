@@ -5,6 +5,7 @@ import {
   leesStatusWijziging,
   leesWijziging,
   type Taak,
+  type Uitkomst,
 } from '../src/lib/taken.ts'
 
 const KOLOMMEN = 'id, titel, omschrijving, status, positie, aangemaakt, bijgewerkt'
@@ -34,28 +35,27 @@ function volgendePositie(db: D1Database, status: string): Promise<number> {
     .then((rij) => rij?.volgende ?? 0)
 }
 
-async function lijst(db: D1Database, url: URL): Promise<Response> {
-  const filter = url.searchParams.get('status')
-  if (filter !== null) {
-    const status = leesStatus(filter)
-    if (!status.ok) return fout(400, status.fout)
+/** Leest taken, met een optionele filter op status. Gedeeld door de API en /mcp. */
+export async function leesTaken(db: D1Database, filter?: unknown): Promise<Uitkomst<Taak[]>> {
+  if (filter === undefined) {
     const { results } = await db
-      .prepare(`SELECT ${KOLOMMEN} FROM tasks WHERE status = ? ORDER BY positie, id`)
-      .bind(status.waarde)
+      .prepare(`SELECT ${KOLOMMEN} FROM tasks ORDER BY status, positie, id`)
       .all<Taak>()
-    return Response.json(results)
+    return { ok: true, waarde: results }
   }
+  const status = leesStatus(filter)
+  if (!status.ok) return status
   const { results } = await db
-    .prepare(`SELECT ${KOLOMMEN} FROM tasks ORDER BY status, positie, id`)
+    .prepare(`SELECT ${KOLOMMEN} FROM tasks WHERE status = ? ORDER BY positie, id`)
+    .bind(status.waarde)
     .all<Taak>()
-  return Response.json(results)
+  return { ok: true, waarde: results }
 }
 
-async function maakAan(db: D1Database, request: Request): Promise<Response> {
-  const gelezen = await leesJson(request)
-  if (gelezen instanceof Response) return gelezen
-  const invoer = leesNieuweTaak(gelezen.body)
-  if (!invoer.ok) return fout(400, invoer.fout)
+/** Valideert de invoer en maakt een taak aan. Gedeeld door de API en /mcp. */
+export async function maakTaak(db: D1Database, body: unknown): Promise<Uitkomst<Taak>> {
+  const invoer = leesNieuweTaak(body)
+  if (!invoer.ok) return invoer
   const { titel, omschrijving, status } = invoer.waarde
   const positie = await volgendePositie(db, status)
   const rij = await db
@@ -64,7 +64,20 @@ async function maakAan(db: D1Database, request: Request): Promise<Response> {
     )
     .bind(titel, omschrijving, status, positie)
     .first<Taak>()
-  return Response.json(rij, { status: 201 })
+  if (!rij) throw new Error('INSERT gaf geen rij terug')
+  return { ok: true, waarde: rij }
+}
+
+async function lijst(db: D1Database, url: URL): Promise<Response> {
+  const uitkomst = await leesTaken(db, url.searchParams.get('status') ?? undefined)
+  return uitkomst.ok ? Response.json(uitkomst.waarde) : fout(400, uitkomst.fout)
+}
+
+async function maakAan(db: D1Database, request: Request): Promise<Response> {
+  const gelezen = await leesJson(request)
+  if (gelezen instanceof Response) return gelezen
+  const uitkomst = await maakTaak(db, gelezen.body)
+  return uitkomst.ok ? Response.json(uitkomst.waarde, { status: 201 }) : fout(400, uitkomst.fout)
 }
 
 async function wijzig(db: D1Database, id: number, request: Request): Promise<Response> {

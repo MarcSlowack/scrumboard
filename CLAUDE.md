@@ -20,6 +20,8 @@ Backlog en archive zijn lijsten, de andere vier vormen het bord.
 - `src/lib/`: pure functies. Hier horen tests bij.
 - `worker/index.ts`: de Worker. Serveert `dist/` en de API onder `/api/*`.
   `/api/gezondheid` controleert de verbinding met de database.
+- `src/lib/openapi.ts`: OpenAPI-beschrijving van de API, te zien op `/api/docs` (Swagger UI). Werk ze
+  bij als een route verandert.
 - `McpToegang` in `worker/index.ts`: ingang voor de aparte Worker `scrumboard-mcp` (repo
   `scrumboard_mcp`), via een service binding. Alleen `GET` en `POST` op `/api/taken`, zonder publiek
   adres. Naam en routes zijn een afspraak met die repo: wijzig ze aan beide kanten.

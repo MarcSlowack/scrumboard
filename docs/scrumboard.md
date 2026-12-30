@@ -43,6 +43,7 @@ other paths from `dist/`; an unknown path returns `index.html`.
 | ------------------------------------ | ----------------- | ------------------------- |
 | `/api/taken` and everything under it | `worker/taken.ts` | Yes                       |
 | `/api/gezondheid`                    | `worker/index.ts` | Yes                       |
+| `/api/docs`, `/api/openapi.json`     | `worker/index.ts` | Yes                       |
 | Any other `/api/...`                 | 404 as JSON       | Yes                       |
 | Everything else                      | Static assets     | No, only Access itself    |
 
@@ -96,6 +97,13 @@ English. There is no route to read one single task.
 | `PATCH /api/taken/:id/status` | `status`, `positie?`                  | 200, the changed task   |
 | `DELETE /api/taken/:id`       |                                       | 204, no content         |
 | `GET /api/gezondheid`         |                                       | 200, database reachable |
+
+**API documentation.** `/api/docs` shows these routes in Swagger UI, where "Try it out" sends real
+requests: on the live app it changes real tasks. The page reads the OpenAPI description from
+`/api/openapi.json`, which is written by hand in `src/lib/openapi.ts`. Update it when a route changes;
+`worker/openapi.test.ts` compares its paths, methods and task fields with the real API, but cannot notice
+a completely new path. The page is a separate Vite entry (`api-docs.html`), so Swagger UI is not part of
+the app itself.
 
 A task in a response:
 

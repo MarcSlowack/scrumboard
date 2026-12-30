@@ -23,6 +23,9 @@ Backlog en archive zijn lijsten, de andere vier vormen het bord.
 - `worker/mcp.ts`: MCP-server op `/mcp` voor Claude, met alleen `list_tasks` en `add_task`. De
   tools roepen `/api/taken` aan binnen de Worker en krijgen geen toegang tot de database. De login
   wordt één keer gecontroleerd, in `worker/index.ts`.
+- `McpToegang` in `worker/index.ts`: ingang voor de aparte Worker `scrumboard-mcp` (repo
+  `scrumboard_mcp`), via een service binding. Alleen `GET` en `POST` op `/api/taken`, zonder publiek
+  adres. Naam en routes zijn een afspraak met die repo: wijzig ze aan beide kanten.
 - `migrations/`: D1-migraties, genummerd (`0002_taken.sql`, ...). Een migratie die al gedraaid
   heeft, pas je nooit meer aan: maak een nieuwe.
 - `wrangler.jsonc`: Worker, statische assets en de D1-database `scrumboard` (binding `DB`).

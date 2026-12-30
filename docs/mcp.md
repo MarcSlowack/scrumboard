@@ -4,6 +4,9 @@ The scrumboard has an MCP server on `/mcp`. It lets Claude read the tasks and ad
 backlog. It is part of the same Worker as the app. For the app itself, see
 [scrumboard.md](scrumboard.md).
 
+> A separate Worker, `scrumboard-mcp`, is being built in the repository `scrumboard_mcp` to replace this
+> server. `/mcp` stays available here until the new one has been proven to work.
+
 ## Overview
 
 | Property       | Value                                                     |

@@ -48,6 +48,12 @@ other paths from `dist/`; an unknown path returns `index.html`.
 
 The login check runs before routing, so a new route under `/api/` is protected automatically.
 
+There is one more way in, without a public address: the named entrypoint `McpToegang` in
+`worker/index.ts`. The separate Worker `scrumboard-mcp` calls it through a
+[service binding](https://developers.cloudflare.com/workers/runtime-apis/bindings/service-bindings/rpc/#named-entrypoints).
+It only accepts `GET` and `POST` on `/api/taken`. Its name and these two routes are a contract with the
+repository `scrumboard_mcp`: change them on both sides.
+
 ## Data model
 
 The table `tasks` is created in `migrations/0002_taken.sql`. Column names are Dutch.
@@ -176,6 +182,8 @@ audience (AUD tag) and the expiry time.
 - `ACCESS_TEAM_DOMAIN` and `ACCESS_AUD` are in `wrangler.jsonc`, at the top level and under `previews`.
   They are not secrets. A recreated Access application has a new AUD tag, which must be updated in both
   places and in `access.dev`.
+- The entrypoint `McpToegang` has no login check of its own. Only Workers in the same Cloudflare account
+  that declare a binding can reach it, and `scrumboard-mcp` checks the login on every request.
 - Do not rely on `ctx.access`. Cloudflare does not pass it to a Worker with static assets. It does work
   in `wrangler dev`, where the `access.dev` block simulates a signed-in user.
 - All SQL uses prepared statements, with values passed through `.bind()`.

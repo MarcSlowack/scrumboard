@@ -1,3 +1,4 @@
+import { WorkerEntrypoint } from 'cloudflare:workers'
 import { controleerAccess, type AccessEnv } from './access.ts'
 import { mcp } from './mcp.ts'
 import { taken } from './taken.ts'
@@ -35,6 +36,22 @@ async function api(request: Request, env: Env): Promise<Response> {
     return taken(request, env.DB)
   }
   return fout(404, 'Unknown route.')
+}
+
+/**
+ * Toegang voor de aparte Worker `scrumboard-mcp`, via een service binding. Cloudflare geeft deze
+ * ingang geen publiek adres: alleen een Worker in hetzelfde account met een binding kan hem aanroepen.
+ * Daarom is er hier geen logincontrole. Die doet `scrumboard-mcp` zelf, voor elk verzoek.
+ * Bewust smal: alleen taken lezen en toevoegen, niets wijzigen of verwijderen.
+ */
+export class McpToegang extends WorkerEntrypoint<Env> {
+  async fetch(request: Request): Promise<Response> {
+    if (new URL(request.url).pathname !== '/api/taken') return fout(404, 'Unknown route.')
+    if (request.method !== 'GET' && request.method !== 'POST') {
+      return fout(405, 'Only GET and POST are allowed.')
+    }
+    return taken(request, this.env.DB)
+  }
 }
 
 export default {

@@ -5,6 +5,10 @@ import { defineConfig } from 'vite'
 
 export default defineConfig({
   plugins: [react()],
+  build: {
+    // Twee pagina's: de app en de API-documentatie. Swagger UI zit zo niet in de app zelf.
+    rolldownOptions: { input: ['index.html', 'api-docs.html'] },
+  },
   test: {
     environment: 'jsdom',
     // Deze module bestaat alleen in Cloudflare. In tests staat er een kleine vervanger.

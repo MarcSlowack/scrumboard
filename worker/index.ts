@@ -1,5 +1,6 @@
 import { WorkerEntrypoint } from 'cloudflare:workers'
 import { controleerAccess, type AccessEnv } from './access.ts'
+import { openapi } from '../src/lib/openapi.ts'
 import { taken } from './taken.ts'
 
 // Cloudflare Worker: serveert de app en de API. De database (D1) zit op env.DB.
@@ -30,6 +31,15 @@ async function api(request: Request, env: Env): Promise<Response> {
   if (pathname === '/api/gezondheid') {
     if (request.method !== 'GET') return fout(405, 'Only GET is allowed.')
     return gezondheid(env)
+  }
+  if (pathname === '/api/openapi.json') {
+    if (request.method !== 'GET') return fout(405, 'Only GET is allowed.')
+    return Response.json(openapi)
+  }
+  if (pathname === '/api/docs') {
+    if (request.method !== 'GET') return fout(405, 'Only GET is allowed.')
+    // De pagina zelf is een statisch bestand: api-docs.html, gebouwd door Vite.
+    return env.ASSETS.fetch(new URL('/api-docs', request.url))
   }
   if (pathname === '/api/taken' || pathname.startsWith('/api/taken/')) {
     return taken(request, env.DB)

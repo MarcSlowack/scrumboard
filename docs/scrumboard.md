@@ -1,24 +1,24 @@
 # Scrumboard: technical documentation
 
 How the scrumboard app works: architecture, data model, API, frontend, security and delivery. The
-connection with Claude has its own page: [mcp.md](mcp.md). Setup steps for Cloudflare Access are in the
+connection with Claude is a separate Worker, in the repository
+[scrumboard_mcp](https://github.com/MarcSlowack/scrumboard_mcp). Setup steps for Cloudflare Access are in the
 [README](../README.md), the visual style is in [huisstijl.md](huisstijl.md).
 
 ## Overview
 
-The app is a single Cloudflare Worker. It serves the React app as static files, a JSON API under
-`/api/*` and an MCP server on `/mcp`. Tasks are stored in a Cloudflare D1 database (SQLite).
+The app is a single Cloudflare Worker. It serves the React app as static files and a JSON API
+under `/api/*`. Tasks are stored in a Cloudflare D1 database (SQLite).
 
 ```mermaid
 flowchart LR
   B[Browser] --> A[Cloudflare Access]
-  C[Claude] --> A
+  C[Claude] --> M[Worker scrumboard-mcp]
   A -->|pages and files| S[Static assets, dist/]
-  A -->|/api/* and /mcp| W[Worker, worker/index.ts]
+  A -->|/api/*| W[Worker, worker/index.ts]
   W --> L[Login check, worker/access.ts]
   L --> T[Tasks API, worker/taken.ts]
-  L --> M[MCP server, worker/mcp.ts]
-  M -->|/api/taken, inside the Worker| T
+  M -->|service binding, McpToegang| T
   T --> D[(D1 database)]
 ```
 
@@ -30,17 +30,17 @@ flowchart LR
 | Login    | Cloudflare Access, token check with jose | `worker/`     |
 | Tests    | Vitest, Testing Library                  | `*.test.ts*`  |
 
-Validation, types and limits live in `src/lib/taken.ts`. The frontend, the API and the MCP server all
-import that file, so a rule only needs to change in one place.
+Validation, types and limits live in `src/lib/taken.ts`. The frontend and the API both
+import that file, so a rule only needs to change in one place. The repository `scrumboard_mcp` has its own
+copy of the statuses and limits, in `src/scrumboard.ts`.
 
 ## Request routing
 
-`run_worker_first` in `wrangler.jsonc` sends `/api/*` and `/mcp` to the Worker. Cloudflare answers all
+`run_worker_first` in `wrangler.jsonc` sends `/api/*` to the Worker. Cloudflare answers all
 other paths from `dist/`; an unknown path returns `index.html`.
 
 | Path                                 | Handled by        | Login check in the Worker |
 | ------------------------------------ | ----------------- | ------------------------- |
-| `/mcp`                               | `worker/mcp.ts`   | Yes                       |
 | `/api/taken` and everything under it | `worker/taken.ts` | Yes                       |
 | `/api/gezondheid`                    | `worker/index.ts` | Yes                       |
 | Any other `/api/...`                 | 404 as JSON       | Yes                       |
@@ -171,7 +171,7 @@ There are two locks:
 
 1. **Cloudflare Access** stops visitors who are not signed in, before they reach the app. It covers
    production and the preview links.
-2. **The Worker** checks every request to `/api/*` and `/mcp` again, in `worker/access.ts`.
+2. **The Worker** checks every request to `/api/*` again, in `worker/access.ts`.
 
 Access adds a signed token to each approved request, in the header `Cf-Access-Jwt-Assertion`. The Worker
 verifies the RS256 signature against the public keys of the Access team, and also the issuer, the

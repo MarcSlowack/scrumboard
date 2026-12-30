@@ -1,9 +1,8 @@
 import { WorkerEntrypoint } from 'cloudflare:workers'
 import { controleerAccess, type AccessEnv } from './access.ts'
-import { mcp } from './mcp.ts'
 import { taken } from './taken.ts'
 
-// Cloudflare Worker: serveert de app, de API en /mcp (voor Claude). De database (D1) zit op env.DB.
+// Cloudflare Worker: serveert de app en de API. De database (D1) zit op env.DB.
 export interface Env extends AccessEnv {
   ASSETS: Fetcher
   DB: D1Database
@@ -57,14 +56,12 @@ export class McpToegang extends WorkerEntrypoint<Env> {
 export default {
   async fetch(request, env, ctx) {
     const { pathname } = new URL(request.url)
-    if (pathname.startsWith('/api/') || pathname === '/mcp') {
-      // Eén centrale plek: /mcp en elke API-route, ook een nieuwe of onbekende, vallen hieronder.
+    if (pathname.startsWith('/api/')) {
+      // Eén centrale plek: elke API-route, ook een nieuwe of onbekende, valt hieronder.
       const geweigerd = await controleerAccess(request, env, ctx)
       if (geweigerd) return geweigerd
+      return api(request, env)
     }
-    // /mcp krijgt geen database, alleen de API. Die aanroep blijft binnen de Worker.
-    if (pathname === '/mcp') return mcp(request, (verzoek) => api(verzoek, env))
-    if (pathname.startsWith('/api/')) return api(request, env)
     return env.ASSETS.fetch(request)
   },
 } satisfies ExportedHandler<Env>

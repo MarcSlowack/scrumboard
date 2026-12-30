@@ -20,9 +20,6 @@ Backlog en archive zijn lijsten, de andere vier vormen het bord.
 - `src/lib/`: pure functies. Hier horen tests bij.
 - `worker/index.ts`: de Worker. Serveert `dist/` en de API onder `/api/*`.
   `/api/gezondheid` controleert de verbinding met de database.
-- `worker/mcp.ts`: MCP-server op `/mcp` voor Claude, met alleen `list_tasks` en `add_task`. De
-  tools roepen `/api/taken` aan binnen de Worker en krijgen geen toegang tot de database. De login
-  wordt één keer gecontroleerd, in `worker/index.ts`.
 - `McpToegang` in `worker/index.ts`: ingang voor de aparte Worker `scrumboard-mcp` (repo
   `scrumboard_mcp`), via een service binding. Alleen `GET` en `POST` op `/api/taken`, zonder publiek
   adres. Naam en routes zijn een afspraak met die repo: wijzig ze aan beide kanten.
@@ -31,8 +28,8 @@ Backlog en archive zijn lijsten, de andere vier vormen het bord.
 - `wrangler.jsonc`: Worker, statische assets en de D1-database `scrumboard` (binding `DB`).
   Testlinks gebruiken de aparte database `scrumboard-preview`.
 - `wrangler.preview-migrations.jsonc`: alleen om migraties op `scrumboard-preview` te draaien.
-- `docs/scrumboard.md` en `docs/mcp.md`: technische documentatie (Engels). Werk ze bij als het gedrag
-  van de app, de API of `/mcp` verandert.
+- `docs/scrumboard.md`: technische documentatie (Engels). Werk ze bij als het gedrag van de app of de
+  API verandert.
 
 ## Database
 

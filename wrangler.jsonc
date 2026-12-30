@@ -1,5 +1,5 @@
 {
-  // Cloudflare Worker: serveert de app uit dist/ en de API onder /api/ en /mcp (worker/index.ts).
+  // Cloudflare Worker: serveert de app uit dist/ en de API onder /api/ (worker/index.ts).
   // Workers Builds bouwt met `npm run build` en deployt na elke merge naar main met `npm run deploy`.
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "scrumboard",
@@ -12,7 +12,7 @@
     "directory": "./dist",
     "not_found_handling": "single-page-application",
     "binding": "ASSETS",
-    "run_worker_first": ["/api/*", "/mcp"],
+    "run_worker_first": ["/api/*"],
   },
   // Hiermee controleert worker/access.ts het token van Cloudflare Access. Dit zijn geen geheimen.
   // De AUD-tag verandert als je de Access-applicatie verwijdert en opnieuw maakt. Pas hem dan hier aan,

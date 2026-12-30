@@ -51,13 +51,13 @@ doet het inloggen, de Worker controleert daarna nog een keer (tweede slot).
 
 - Access stuurt bij elk goedgekeurd verzoek een ondertekend token mee (`Cf-Access-Jwt-Assertion`).
   `worker/access.ts` controleert de handtekening, de uitgever, de AUD-tag en de vervaltijd.
-  `worker/index.ts` doet die controle voor `/mcp` en elke route onder `/api/*`, ook voor onbekende
+  `worker/index.ts` doet die controle voor elke route onder `/api/*`, ook voor onbekende
   routes.
   Nieuwe routes zijn dus automatisch beschermd.
 - Zonder geldige login (of als Access per ongeluk uit staat) geeft de API `401` en geen gegevens.
 - Zijn de sleutels van Access niet op te halen, dan geeft de API `503` en geen gegevens.
 - Bouw niet op `ctx.access`: Cloudflare geeft het niet door aan een Worker met static assets. Lokaal
-  lijkt het wel te werken. Laat `/api/*` en `/mcp` wel in `run_worker_first` staan. De pagina's en bestanden zelf worden door Access aan de rand beschermd.
+  lijkt het wel te werken. Laat `/api/*` wel in `run_worker_first` staan. De pagina's en bestanden zelf worden door Access aan de rand beschermd.
 - Verloopt je sessie, dan meldt de app in het Engels dat je de pagina moet herladen om opnieuw in te
   loggen. De knop "Log out" gaat naar `/cdn-cgi/access/logout`.
 - Lokaal (`npm run cf:dev`) bootst het blok `access.dev` in `wrangler.jsonc` een testgebruiker na
@@ -76,38 +76,11 @@ doet het inloggen, de Worker controleert daarna nog een keer (tweede slot).
 
 ## Koppelen met Claude
 
-Op `/mcp` staat een MCP-server (Streamable HTTP). Claude krijgt twee tools:
-
-- `list_tasks`: toont taken, met een optionele filter op status.
-- `add_task`: zet een taak met titel en eventueel een omschrijving in de backlog.
-
-Claude kan via deze koppeling geen taken wijzigen, verplaatsen of verwijderen. De login loopt via
-Cloudflare Access, met dezelfde controle als de API. De app heeft geen eigen OAuth-server.
-
-### Eenmalig instellen in Cloudflare
-
-1. Ga in het Cloudflare-dashboard naar Zero Trust, Access controls, Applications. Klik bij de
-   applicatie van het scrumboard op de drie puntjes en dan op Edit.
-2. Open het tabblad Advanced settings en zet Managed OAuth aan.
-3. Zet bij Allowed redirect URIs exact `https://claude.ai/api/mcp/auth_callback` (Claude op het web,
-   desktop en gsm).
-4. Zet Allow localhost clients en Allow loopback clients aan (Claude Code).
-5. Bewaar. De policy en de AUD-tag blijven dezelfde.
-
-### Koppelen met Claude Code
-
-```bash
-claude mcp add --transport http --scope user scrumboard https://<jouw-worker>/mcp
-```
-
-Start `claude`, typ `/mcp`, kies `scrumboard` en log in via de browser.
-
-### Koppelen met Claude op het web en de gsm
-
-Ga op claude.ai naar Customize, Connectors, en voeg een custom connector toe met het adres
-`https://<jouw-worker>/mcp`. Klik op Connect en log in. Daarna werkt hij ook op de gsm.
+Claude leest het scrumboard en voegt taken toe via een aparte Worker, `scrumboard-mcp`. De code en de
+stappen om te koppelen staan in de repo
+[scrumboard_mcp](https://github.com/MarcSlowack/scrumboard_mcp).
 
 ## Technische documentatie
 
-In het Engels: [de app](docs/scrumboard.md) en [de MCP-server](docs/mcp.md). Regels voor agents staan in
+In het Engels: [docs/scrumboard.md](docs/scrumboard.md). Regels voor agents staan in
 [CLAUDE.md](CLAUDE.md).

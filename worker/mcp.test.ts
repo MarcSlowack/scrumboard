@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Taak } from '../src/lib/taken'
 import worker, { type Env } from './index'
+import { mcp } from './mcp'
 import { accessEnv, metLogin, zonderLogin } from './test-ctx'
 import { maakTestDb } from './test-db'
 
@@ -87,6 +88,56 @@ describe('/mcp', () => {
     )
     expect(res.status).toBe(415)
     expect(await apiTaken()).toEqual([])
+  })
+})
+
+describe('via de API', () => {
+  const roepMet = async (api: (request: Request) => Promise<Response>, name: string, args = {}) => {
+    const request = new Request('https://app.test/mcp', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json, text/event-stream',
+      },
+      body: JSON.stringify(rpc('tools/call', { name, arguments: args })),
+    })
+    return leesAntwoord<ToolAntwoord>(await mcp(request, api))
+  }
+
+  it('leest taken met GET /api/taken', async () => {
+    const api = vi.fn(async (_: Request) => Response.json([]))
+    await roepMet(api, 'list_tasks', { status: 'toDo' })
+    expect(api).toHaveBeenCalledOnce()
+    const verzoek = api.mock.calls[0][0]
+    expect(verzoek.method).toBe('GET')
+    expect(verzoek.url).toBe('https://app.test/api/taken?status=toDo')
+  })
+
+  it('maakt een taak met POST /api/taken', async () => {
+    const api = vi.fn(async (_: Request) => Response.json({ id: 1 }, { status: 201 }))
+    await roepMet(api, 'add_task', { title: 'Brood' })
+    expect(api).toHaveBeenCalledOnce()
+    const verzoek = api.mock.calls[0][0]
+    expect(verzoek.method).toBe('POST')
+    expect(verzoek.url).toBe('https://app.test/api/taken')
+    expect(await verzoek.json()).toEqual({ titel: 'Brood', status: 'backlog' })
+  })
+
+  it('geeft een fout van de API door', async () => {
+    const api = async () => Response.json({ fout: 'Nope.' }, { status: 400 })
+    expect(await roepMet(api, 'list_tasks')).toMatchObject({
+      isError: true,
+      content: [{ text: 'Nope.' }],
+    })
+  })
+
+  it('geeft een algemene melding als het antwoord geen JSON is', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const api = async () => new Response('stuk', { status: 500 })
+    expect(await roepMet(api, 'list_tasks')).toMatchObject({
+      isError: true,
+      content: [{ text: 'Something went wrong. Please try again.' }],
+    })
   })
 })
 

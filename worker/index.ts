@@ -24,6 +24,19 @@ export async function gezondheid(env: Env): Promise<Response> {
   }
 }
 
+/** Alle routes onder /api/. De login is dan al gecontroleerd. */
+async function api(request: Request, env: Env): Promise<Response> {
+  const { pathname } = new URL(request.url)
+  if (pathname === '/api/gezondheid') {
+    if (request.method !== 'GET') return fout(405, 'Only GET is allowed.')
+    return gezondheid(env)
+  }
+  if (pathname === '/api/taken' || pathname.startsWith('/api/taken/')) {
+    return taken(request, env.DB)
+  }
+  return fout(404, 'Unknown route.')
+}
+
 export default {
   async fetch(request, env, ctx) {
     const { pathname } = new URL(request.url)
@@ -32,15 +45,9 @@ export default {
       const geweigerd = await controleerAccess(request, env, ctx)
       if (geweigerd) return geweigerd
     }
-    if (pathname === '/mcp') return mcp(request, env.DB)
-    if (pathname === '/api/gezondheid') {
-      if (request.method !== 'GET') return fout(405, 'Only GET is allowed.')
-      return gezondheid(env)
-    }
-    if (pathname === '/api/taken' || pathname.startsWith('/api/taken/')) {
-      return taken(request, env.DB)
-    }
-    if (pathname.startsWith('/api/')) return fout(404, 'Unknown route.')
+    // /mcp krijgt geen database, alleen de API. Die aanroep blijft binnen de Worker.
+    if (pathname === '/mcp') return mcp(request, (verzoek) => api(verzoek, env))
+    if (pathname.startsWith('/api/')) return api(request, env)
     return env.ASSETS.fetch(request)
   },
 } satisfies ExportedHandler<Env>
